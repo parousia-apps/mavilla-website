@@ -1,0 +1,106 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(320px, 26vw) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "panel stage" "panel trail";
+  height: 100svh;
+  padding-top: 84px;
+  background: var(--ink-2);
+  color: var(--on-ink);
+}
+
+.panel { grid-area: panel; display: flex; flex-direction: column; justify-content: center; padding: clamp(20px, 5vh, 64px) clamp(24px, 2.6vw, 48px); border-right: 1px solid var(--line-on-ink); overflow: hidden; }
+.panelBody { display: grid; gap: clamp(10px, 2.4vh, 24px); align-content: start; animation: rise .9s var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.place { display: flex; justify-content: space-between; gap: var(--s-4); font-size: var(--t-sm); color: var(--on-ink-muted); letter-spacing: 0.03em; padding-bottom: clamp(8px, 1.6vh, 16px); border-bottom: 1px solid var(--line-on-ink); }
+.title { font-size: clamp(1.875rem, 1rem + 2.6vh + 0.8vw, 3.25rem); line-height: 1.02; }
+.text { color: var(--on-ink-muted); line-height: 1.6; font-size: clamp(0.9375rem, 0.7rem + 0.6vh, 1.0625rem); }
+.price { font-size: var(--t-sm); color: var(--on-ink-muted); }
+.price span { font-family: var(--f-display); font-size: var(--t-xl); color: var(--on-ink); margin-right: 6px; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }
+.links :global(.btn) { min-height: 48px; padding: 0 24px; }
+
+.navBtn { align-self: center; width: 56px; height: 56px; border: 1px solid var(--line-on-ink); background: transparent; color: var(--on-ink); cursor: pointer; font-size: 1.125rem; transition: background-color .3s, color .3s; }
+.navBtn:hover:not(:disabled) { background: var(--white); color: var(--ink); }
+.navBtn:disabled { opacity: .35; cursor: default; }
+.navNext { align-self: center; }
+.nextBtn { display: grid; gap: 2px; align-content: center; justify-items: start; min-height: 64px; min-width: 0; padding: 8px 22px; background: var(--white); color: var(--ink); border: 1px solid var(--white); cursor: pointer; text-align: left; text-decoration: none; transition: background-color .35s var(--ease), color .35s var(--ease); }
+.nextBtn small { font-size: var(--t-xs); color: var(--text-muted); letter-spacing: 0.03em; transition: color .35s; }
+.nextBtn > span { font-family: var(--f-display); font-size: 1.375rem; line-height: 1.1; white-space: nowrap; }
+.nextBtn:hover { background: transparent; color: var(--white); }
+.nextBtn:hover small { color: var(--on-ink-muted); }
+
+.stage { grid-area: stage; position: relative; overflow: hidden; background: #1c0408; touch-action: pan-y; }
+.box { position: absolute; will-change: transform; transform-origin: 50% 50%; box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5); }
+.img { object-fit: cover; user-select: none; -webkit-user-drag: none; }
+
+.spot { position: absolute; z-index: 2; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.spotRing { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--white); background: rgba(51, 7, 14, 0.55); position: relative; transition: transform .35s var(--ease), background-color .35s; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.spotRing::after { content: ""; position: absolute; inset: 0; margin: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--white); }
+.spot:hover .spotRing, .spot[aria-expanded="true"] .spotRing { transform: scale(1.2); background: var(--white); }
+.spot:hover .spotRing::after, .spot[aria-expanded="true"] .spotRing::after { background: var(--ink); }
+.spotLabel { position: absolute; left: 46px; top: 50%; translate: 0 -50%; white-space: nowrap; background: var(--ink); color: var(--white); font-size: var(--t-sm); padding: 6px 12px; opacity: 0; transform: translateX(-6px); transition: opacity .3s, transform .3s var(--ease); pointer-events: none; }
+.spot:hover .spotLabel, .spot:focus-visible .spotLabel { opacity: 1; transform: none; }
+.spot[aria-expanded="true"] .spotLabel { opacity: 0; }
+
+.card { position: absolute; z-index: 3; width: min(320px, 70vw); background: var(--white); color: var(--text); padding: var(--s-5) var(--s-5) var(--s-5); box-shadow: 0 18px 40px rgba(20, 2, 5, 0.35); animation: pop .45s var(--ease) both; --dx: 36px; --dy: -24px; transform: translate(var(--dx), var(--dy)); }
+.card[data-side="left"] { --dx: calc(-100% - 36px); }
+.card[data-v="up"] { --dy: calc(-100% + 24px); }
+@keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+.card h2 { font-size: 1.625rem; margin-bottom: var(--s-2); padding-right: 28px; }
+.card p { font-size: var(--t-sm); color: var(--text-muted); line-height: 1.6; }
+.close { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; font-size: 1.5rem; color: var(--text); }
+.close:hover { color: var(--accent); }
+
+.hint { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 2; margin: 0; padding: 8px 16px; background: rgba(51, 7, 14, 0.8); color: var(--white); font-size: var(--t-xs); letter-spacing: 0.03em; white-space: nowrap; pointer-events: none; animation: hint 1s 7s var(--ease) forwards; }
+@keyframes hint { to { opacity: 0; } }
+
+.doors { position: absolute; inset: 0; z-index: 5; visibility: hidden; overflow: hidden; }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50.2%; background: var(--ink); box-shadow: inset 0 0 0 28px var(--ink), inset 0 0 0 29px rgba(255, 255, 255, 0.2); }
+.leaf:first-child { left: 0; }
+.leaf:nth-child(2) { right: 0; }
+.doorLabel { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--s-2); color: var(--white); opacity: 0; padding: var(--s-6); }
+.doorLabel small { font-size: var(--t-sm); color: var(--on-ink-muted); letter-spacing: 0.04em; }
+.doorLabel strong { font-family: var(--f-display); font-weight: 400; font-style: italic; font-size: var(--t-3xl); line-height: 1; }
+
+.trail { grid-area: trail; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-5); align-items: stretch; height: 104px; padding: 0 96px 0 var(--s-5); border-top: 1px solid var(--line-on-ink); }
+.track { position: relative; }
+.trailSvg, .stops { position: absolute; inset: 18px 12px; width: auto; height: auto; }
+.trailSvg { width: calc(100% - 24px); height: calc(100% - 36px); overflow: visible; color: var(--white); }
+.trailGhost { fill: none; stroke: var(--line-on-ink); stroke-width: 1.5; stroke-dasharray: 2 8; vector-effect: non-scaling-stroke; }
+.trailLine { fill: none; stroke: var(--white); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.stops { list-style: none; margin: 0; padding: 0; }
+.stops .plane { position: absolute; left: 0; top: 50%; translate: none; z-index: 3; color: var(--white); pointer-events: none; }
+.plane svg { display: block; }
+.stops li { position: absolute; left: var(--x, 0); top: var(--y, 50%); translate: -50% -50%; }
+.stops button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; color: var(--white); padding: 0; }
+.dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--white); background: var(--ink-2); transition: transform .35s var(--ease), background-color .35s; }
+.stops button[data-done="true"] .dot { background: var(--white); }
+.stops button[aria-current="step"] .dot { background: var(--accent-on-ink); border-color: var(--accent-on-ink); transform: scale(1.5); }
+.stops button:hover .dot { transform: scale(1.5); }
+.stopName { position: absolute; top: 100%; left: 50%; translate: -50% 0; white-space: nowrap; font-size: var(--t-xs); background: var(--white); color: var(--ink); padding: 4px 10px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 2; }
+.stops button:hover .stopName, .stops button:focus-visible .stopName { opacity: 1; }
+
+@media (max-width: 899px) {
+  .root { grid-template-columns: 1fr; grid-template-rows: auto auto auto; grid-template-areas: "stage" "trail" "panel"; height: auto; padding-top: 80px; }
+  .stage { height: 66svh; }
+  .panel { border-right: 0; padding: var(--s-6) var(--gutter) var(--s-8); overflow: visible; }
+  .trail { height: auto; grid-template-columns: auto 1fr; padding: var(--s-3) var(--gutter); gap: var(--s-3); }
+  .track { grid-column: 1 / -1; grid-row: 1; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); }
+  .navNext { grid-row: 2; }
+  .navNext .nextBtn { width: 100%; min-width: 0; }
+  .navBtn { grid-row: 2; }
+  .trailSvg, .plane { display: none; }
+  .stops { position: static; display: flex; gap: var(--s-2); padding: 0 var(--gutter); width: max-content; }
+  .stops li { position: static; translate: none; }
+  .stops button { width: auto; height: 44px; padding: 0 14px; gap: 8px; display: flex; align-items: center; border: 1px solid var(--line-on-ink); }
+  .stops button[aria-current="step"] { background: var(--white); color: var(--ink); }
+  .stops button[aria-current="step"] .dot { background: var(--accent); border-color: var(--accent); transform: none; }
+  .stopName { position: static; translate: none; opacity: 1; background: transparent; color: inherit; padding: 0; font-size: var(--t-sm); }
+  .card { width: min(260px, 64vw); }
+  .hint { white-space: normal; width: calc(100% - 32px); text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panelBody, .card { animation: none; }
+  .spotRing, .spotLabel, .dot { transition: none; }
+}

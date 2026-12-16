@@ -1,0 +1,23 @@
+.quote { margin: 0; font-family: var(--f-display); font-size: var(--t-3xl); line-height: 1.05; letter-spacing: -0.02em; max-width: 20ch; text-indent: -0.4em; }
+.quote::before { content: "“"; color: var(--accent); }
+
+.tour { padding-block: clamp(80px, 10vw, 150px); overflow: hidden; scroll-margin-top: 60px; }
+.tourGrid { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--s-9); align-items: center; }
+.tourGrid[data-flip="true"] .tourImg { order: 2; }
+.tourImg { aspect-ratio: 4 / 5; }
+.tourText { display: grid; gap: var(--s-4); position: relative; }
+.index { font-family: var(--f-display); font-style: italic; font-size: clamp(4rem, 2rem + 8vw, 10rem); line-height: .8; color: var(--accent); opacity: .9; margin-bottom: -0.15em; letter-spacing: -0.03em; }
+:global(.ink) .index { color: var(--highlight); }
+.highlights { list-style: none; padding: 0; margin: var(--s-3) 0 0; display: grid; gap: 10px; }
+.highlights li { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: baseline; }
+.highlights li::before { content: "→"; color: var(--accent); }
+:global(.ink) .highlights li::before { color: var(--highlight); }
+.price { font-size: var(--t-lg); margin-top: var(--s-4); }
+.price span:first-child { font-family: var(--f-display); font-size: var(--t-xl); }
+.package { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--s-8); align-items: end; }
+
+@media (max-width: 899px) {
+  .tourGrid, .package { grid-template-columns: 1fr; gap: var(--s-6); }
+  .tourGrid[data-flip="true"] .tourImg { order: 0; }
+  .tourImg { aspect-ratio: 4 / 3.6; }
+}
