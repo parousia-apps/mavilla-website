@@ -1,22 +1,44 @@
-import { createClient, type Client, type InValue } from "@libsql/client";
-import { mkdirSync } from "node:fs";
+import postgres from "postgres";
 import { seedRooms, seedTours } from "./seed-data";
 
-const g = globalThis as unknown as { __db?: Client; __dbReady?: Promise<void> };
+type Arg = string | number | boolean | null;
+type Sql = ReturnType<typeof postgres>;
+const g = globalThis as unknown as { __sql?: Sql; __dbReady?: Promise<void> };
 
-function client(): Client {
-  if (!g.__db) {
-    if (!process.env.DATABASE_URL && process.env.VERCEL) throw new Error("DATABASE_URL manquant : sur Vercel, utilisez une base Turso");
-    const url = process.env.DATABASE_URL || "file:data/mavilla.db";
-    if (url.startsWith("file:")) mkdirSync("data", { recursive: true });
-    g.__db = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || undefined });
+function client(): Sql {
+  if (!g.__sql) {
+    const raw = process.env.DATABASE_URL;
+    if (!raw) throw new Error("DATABASE_URL manquant : renseignez l’adresse de la base Postgres (Neon, Supabase ou Vercel)");
+    const url = new URL(raw);
+    const local = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+    // postgres.js transmet au serveur les paramètres inconnus (channel_binding, pgbouncer…), qui le font refuser la connexion
+    for (const k of [...url.searchParams.keys()]) if (k !== "application_name") url.searchParams.delete(k);
+    g.__sql = postgres(url.toString(), {
+      ssl: local ? false : "require",
+      max: process.env.VERCEL ? 1 : 5,
+      idle_timeout: 20,
+      // les poolers en mode transaction (Supabase, Neon) refusent les requêtes préparées
+      prepare: false,
+      onnotice: () => {},
+      types: { bigint: { to: 20, from: [20, 1700], serialize: (x: number) => String(x), parse: (x: string) => Number(x) } },
+    });
   }
-  return g.__db;
+  return g.__sql;
+}
+
+const toPg = (sql: string) => {
+  let n = 0;
+  return sql.replace(/\?/g, () => `$${++n}`);
+};
+
+async function exec(sql: string, args: Arg[] = []) {
+  const r = await client().unsafe(toPg(sql), args as never[]);
+  return { rows: [...r] as Record<string, unknown>[], rowsAffected: r.count };
 }
 
 const schema = [
   `CREATE TABLE IF NOT EXISTS rooms (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     slug TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL,
     tagline TEXT NOT NULL DEFAULT '',
@@ -31,7 +53,7 @@ const schema = [
     active INTEGER NOT NULL DEFAULT 1
   )`,
   `CREATE TABLE IF NOT EXISTS tours (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     slug TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL,
     region TEXT NOT NULL,
@@ -43,7 +65,7 @@ const schema = [
     active INTEGER NOT NULL DEFAULT 1
   )`,
   `CREATE TABLE IF NOT EXISTS bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     ref TEXT UNIQUE NOT NULL,
     room_id INTEGER NOT NULL REFERENCES rooms(id),
     check_in TEXT NOT NULL,
@@ -62,12 +84,12 @@ const schema = [
     notes TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'pending',
     admin_note TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))
   )`,
   `CREATE INDEX IF NOT EXISTS bookings_dates ON bookings(room_id, check_in, check_out)`,
   `CREATE TABLE IF NOT EXISTS tour_bookings (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     ref TEXT UNIQUE NOT NULL,
     tour_ids TEXT NOT NULL,
     date TEXT NOT NULL,
@@ -83,13 +105,14 @@ const schema = [
     notes TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'pending',
     admin_note TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))
   )`,
-  `CREATE TABLE IF NOT EXISTS rate_hits (k TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS rate_hits (k TEXT NOT NULL, at BIGINT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS rate_hits_k ON rate_hits(k, at)`,
+  `CREATE INDEX IF NOT EXISTS rate_hits_at ON rate_hits(at)`,
   `CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     kind TEXT NOT NULL DEFAULT 'contact',
     subject TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL,
@@ -100,49 +123,64 @@ const schema = [
     event_date TEXT NOT NULL DEFAULT '',
     guests INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'new',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))
   )`,
 ];
 
+export async function locked<T>(key: number, fn: (q: typeof exec) => Promise<T>) {
+  await ready();
+  return client().begin(async (tx) => {
+    await tx.unsafe("SELECT pg_advisory_xact_lock($1)", [key]);
+    return fn(async (sql, args = []) => {
+      const r = await tx.unsafe(toPg(sql), args as never[]);
+      return { rows: [...r] as Record<string, unknown>[], rowsAffected: r.count };
+    });
+  }) as Promise<T>;
+}
+
 async function migrate() {
-  const db = client();
-  for (const s of schema) await db.execute(s);
-  const { rows } = await db.execute("SELECT COUNT(*) AS n FROM rooms");
+  const done = await exec("SELECT to_regclass('public.rate_hits') IS NOT NULL AS ok");
+  if (done.rows[0].ok) return;
+  await client().begin(async (tx) => {
+    await tx.unsafe("SELECT pg_advisory_xact_lock(424242)");
+    for (const s of schema) await tx.unsafe(s);
+  });
+  const { rows } = await exec("SELECT COUNT(*) AS n FROM rooms");
   if (Number(rows[0].n) === 0) {
     for (const r of seedRooms) {
-      await db.execute({
-        sql: `INSERT INTO rooms (slug,name,tagline,description,price,capacity,stock,size,image,amenities,sort)
-              VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-        args: [r.slug, r.name, r.tagline, r.description, r.price, r.capacity, r.stock, r.size, r.image, JSON.stringify(r.amenities), r.sort],
-      });
+      await exec(
+        `INSERT INTO rooms (slug,name,tagline,description,price,capacity,stock,size,image,amenities,sort)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (slug) DO NOTHING`,
+        [r.slug, r.name, r.tagline, r.description, r.price, r.capacity, r.stock, r.size, r.image, JSON.stringify(r.amenities), r.sort],
+      );
     }
   }
-  const t = await db.execute("SELECT COUNT(*) AS n FROM tours");
+  const t = await exec("SELECT COUNT(*) AS n FROM tours");
   if (Number(t.rows[0].n) === 0) {
     for (const r of seedTours) {
-      await db.execute({
-        sql: `INSERT INTO tours (slug,name,region,summary,price,highlights,image,sort) VALUES (?,?,?,?,?,?,?,?)`,
-        args: [r.slug, r.name, r.region, r.summary, r.price, JSON.stringify(r.highlights), r.image, r.sort],
-      });
+      await exec(
+        `INSERT INTO tours (slug,name,region,summary,price,highlights,image,sort) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (slug) DO NOTHING`,
+        [r.slug, r.name, r.region, r.summary, r.price, JSON.stringify(r.highlights), r.image, r.sort],
+      );
     }
   }
 }
 
-export async function db(): Promise<Client> {
+async function ready() {
   if (!g.__dbReady) g.__dbReady = migrate().catch((e) => { g.__dbReady = undefined; throw e; });
   await g.__dbReady;
-  return client();
 }
 
-export async function all<T>(sql: string, args: InValue[] = []): Promise<T[]> {
-  const r = await (await db()).execute({ sql, args });
-  return r.rows.map((row) => ({ ...row }) as T);
+export async function all<T>(sql: string, args: Arg[] = []): Promise<T[]> {
+  await ready();
+  return (await exec(sql, args)).rows as T[];
 }
 
-export async function one<T>(sql: string, args: InValue[] = []): Promise<T | undefined> {
+export async function one<T>(sql: string, args: Arg[] = []): Promise<T | undefined> {
   return (await all<T>(sql, args))[0];
 }
 
-export async function run(sql: string, args: InValue[] = []) {
-  return (await db()).execute({ sql, args });
+export async function run(sql: string, args: Arg[] = []) {
+  await ready();
+  return exec(sql, args);
 }

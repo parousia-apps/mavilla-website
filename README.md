@@ -10,8 +10,8 @@ cp .env.example .env.local   # puis renseigner ADMIN_PASSWORD et SESSION_SECRET
 npm run dev                  # http://localhost:3100
 ```
 
-La base SQLite (`data/mavilla.db`) se crée et se remplit toute seule au premier lancement : 4 chambres et 5 circuits.
-Pour repartir de zéro, supprimer `data/mavilla.db` et relancer.
+La base est un Postgres (Neon, Supabase, Vercel ou un Postgres local), indiqué par `DATABASE_URL`. Les tables se créent et se remplissent toutes seules au premier lancement : 4 chambres et 5 circuits.
+En local : `createdb mavilla` puis `DATABASE_URL=postgres://localhost:5432/mavilla` dans `.env.local`.
 
 ## Ce que fait le site
 
@@ -33,10 +33,7 @@ Pour repartir de zéro, supprimer `data/mavilla.db` et relancer.
 
 ## Mise en ligne
 
-Le site a besoin d’un serveur Node (pas d’hébergement statique). Deux options :
-
-1. VPS ou hébergeur Node (Render, Railway, Fly.io…) avec un disque persistant : garder `DATABASE_URL=file:data/mavilla.db`.
-2. Vercel : créer une base Turso et renseigner `DATABASE_URL=libsql://…` et `DATABASE_AUTH_TOKEN`.
+Le site a besoin d’un serveur Node (pas d’hébergement statique), par exemple Vercel. Renseigner dans l’hébergeur `DATABASE_URL` (adresse « pooled » de Neon, Supabase ou Vercel ; la connexion passe en TLS d’office), `ADMIN_PASSWORD`, `SESSION_SECRET`, `SITE_URL` et les deux clés Turnstile.
 
 ```bash
 npm run build && npm start

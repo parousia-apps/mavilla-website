@@ -9,7 +9,7 @@ async function clientIp() {
 export async function tooMany(key: string, max: number, windowMs: number) {
   const k = `${key}:${await clientIp()}`;
   const now = Date.now();
-  await run("DELETE FROM rate_hits WHERE at < ?", [now - 24 * 3_600_000]);
+  if (Math.random() < 0.05) await run("DELETE FROM rate_hits WHERE at < ?", [now - 24 * 3_600_000]);
   const r = await run("SELECT COUNT(*) AS n FROM rate_hits WHERE k = ? AND at > ?", [k, now - windowMs]);
   if (Number(r.rows[0].n) >= max) return true;
   await run("INSERT INTO rate_hits (k, at) VALUES (?, ?)", [k, now]);

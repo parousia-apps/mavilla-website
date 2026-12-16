@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { run } from "@/lib/db";
+import { locked, run } from "@/lib/db";
 import { availability, getTours, roomFree, roomFreeArgs, type Room } from "@/lib/data";
 import { isISODate, makeRef, nightsBetween, roomQuote, todayISO, tourQuote, frDate } from "@/lib/pricing";
 import { fcfa, hotel } from "@/lib/hotel";
@@ -65,10 +65,12 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
   const nights = nightsBetween(d.check_in, d.check_out);
   const q = roomQuote(room.price, nights);
   const ref = makeRef("MV");
-  const saved = await run(
-    `INSERT INTO bookings (ref,room_id,check_in,check_out,guests,nights,unit_price,discount,total,name,email,phone,country,arrival_time,airport_pickup,notes)
-     SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${roomFree}`,
-    [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email, d.phone, d.country, d.arrival_time, d.airport_pickup ? 1 : 0, d.notes, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
+  const saved = await locked(room.id, (exec) =>
+    exec(
+      `INSERT INTO bookings (ref,room_id,check_in,check_out,guests,nights,unit_price,discount,total,name,email,phone,country,arrival_time,airport_pickup,notes)
+       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${roomFree}`,
+      [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email, d.phone, d.country, d.arrival_time, d.airport_pickup ? 1 : 0, d.notes, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
+    ),
   );
   if (!saved.rowsAffected) return { error: `La dernière ${room.name} vient d’être réservée. Choisissez une autre chambre ou d’autres dates.`, values };
 

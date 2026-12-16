@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { all, one } from "@/lib/db";
 import type { Booking, Message } from "@/lib/data";
 import { fcfa } from "@/lib/hotel";
-import { todayISO } from "@/lib/pricing";
+import { addDays, todayISO } from "@/lib/pricing";
 import { Status, StatusButtons, shortDate, stamp } from "./ui";
 import s from "../admin.module.css";
 
@@ -23,8 +23,8 @@ export default async function Dashboard() {
     ),
     all<Booking>(
       `SELECT b.*, r.name AS room_name FROM bookings b JOIN rooms r ON r.id=b.room_id
-       WHERE b.status IN ('pending','confirmed') AND b.check_in BETWEEN ? AND date(?, '+7 day') ORDER BY b.check_in LIMIT 12`,
-      [today, today],
+       WHERE b.status IN ('pending','confirmed') AND b.check_in BETWEEN ? AND ? ORDER BY b.check_in LIMIT 12`,
+      [today, addDays(today, 7)],
     ),
     all<Booking>(`SELECT b.*, r.name AS room_name FROM bookings b JOIN rooms r ON r.id=b.room_id WHERE b.status='pending' ORDER BY b.created_at DESC LIMIT 8`),
     all<Message>(`SELECT * FROM messages WHERE status='new' ORDER BY created_at DESC LIMIT 6`),

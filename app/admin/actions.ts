@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
-import { run } from "@/lib/db";
+import { locked, run } from "@/lib/db";
 import { clearHits, tooMany } from "@/lib/guard";
 import { availability, roomFree, roomFreeArgs } from "@/lib/data";
 import { isISODate, makeRef, nightsBetween, roomQuote } from "@/lib/pricing";
@@ -29,20 +29,20 @@ export async function setBookingStatus(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get("id"));
   const status = z.enum(statuses).parse(fd.get("status"));
-  await run(`UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?`, [status, id]);
+  await run(`UPDATE bookings SET status = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [status, id]);
   revalidatePath("/admin", "layout");
 }
 
 export async function setBookingNote(fd: FormData) {
   await requireAdmin();
-  await run(`UPDATE bookings SET admin_note = ?, updated_at = datetime('now') WHERE id = ?`, [String(fd.get("note") || "").slice(0, 1000), Number(fd.get("id"))]);
+  await run(`UPDATE bookings SET admin_note = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [String(fd.get("note") || "").slice(0, 1000), Number(fd.get("id"))]);
   revalidatePath("/admin", "layout");
 }
 
 export async function setTourStatus(fd: FormData) {
   await requireAdmin();
   const status = z.enum(statuses).parse(fd.get("status"));
-  await run(`UPDATE tour_bookings SET status = ?, updated_at = datetime('now') WHERE id = ?`, [status, Number(fd.get("id"))]);
+  await run(`UPDATE tour_bookings SET status = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [status, Number(fd.get("id"))]);
   revalidatePath("/admin", "layout");
 }
 
@@ -77,10 +77,12 @@ export async function createManualBooking(_: { error?: string; ok?: string }, fd
   const nights = nightsBetween(d.check_in, d.check_out);
   const q = roomQuote(room.price, nights);
   const ref = makeRef("MV");
-  const saved = await run(
-    `INSERT INTO bookings (ref,room_id,check_in,check_out,guests,nights,unit_price,discount,total,name,email,phone,notes,status)
-     SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${roomFree}`,
-    [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email || "—", d.phone, d.notes, d.status, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
+  const saved = await locked(room.id, (exec) =>
+    exec(
+      `INSERT INTO bookings (ref,room_id,check_in,check_out,guests,nights,unit_price,discount,total,name,email,phone,notes,status)
+       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${roomFree}`,
+      [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email || "—", d.phone, d.notes, d.status, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
+    ),
   );
   if (!saved.rowsAffected) return { error: `Plus de ${room.name} libre à ces dates.` };
   revalidatePath("/admin", "layout");

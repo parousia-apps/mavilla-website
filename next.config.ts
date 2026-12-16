@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@libsql/client"],
   images: { formats: ["image/avif", "image/webp"] },
   poweredByHeader: false,
   async headers() {

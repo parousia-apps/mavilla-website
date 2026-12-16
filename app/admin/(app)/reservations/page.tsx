@@ -32,7 +32,7 @@ export default async function Reservations({ searchParams }: Props) {
     args.push(statut);
   }
   if (q.trim()) {
-    where.push("(b.name LIKE ? OR b.ref LIKE ? OR b.phone LIKE ? OR b.email LIKE ?)");
+    where.push("(b.name ILIKE ? OR b.ref ILIKE ? OR b.phone ILIKE ? OR b.email ILIKE ?)");
     const like = `%${q.trim()}%`;
     args.push(like, like, like, like);
   }
