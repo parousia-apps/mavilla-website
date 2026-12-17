@@ -43,3 +43,6 @@ export function makeRef(prefix: string) {
 
 export const frDate = (iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) =>
   new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { ...opts, timeZone: "UTC" });
+
+export const longDate = (iso: string, lang: "fr" | "en" = "fr") =>
+  new Date(iso + "T12:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

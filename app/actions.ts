@@ -9,6 +9,34 @@ import { fcfa, hotel } from "@/lib/hotel";
 import { notifyHotel, sendMail } from "@/lib/mail";
 import { isHuman, tooMany } from "@/lib/guard";
 import { refToken } from "@/lib/auth";
+import { href, type Lang } from "@/lib/i18n";
+import { getLang } from "@/lib/lang";
+
+const EN: Record<string, string> = {
+  "La vérification anti-robot n’a pas abouti. Cochez la case puis renvoyez le formulaire.": "The anti-robot check did not go through. Tick the box and send the form again.",
+  "Certains champs sont à corriger.": "Some fields need correcting.",
+  "Indiquez votre nom": "Enter your name",
+  "Adresse e-mail invalide": "Invalid email address",
+  "Indiquez un numéro joignable, avec l’indicatif": "Enter a phone number we can reach, with the country code",
+  "Date d’arrivée invalide": "Invalid check-in date",
+  "Date de départ invalide": "Invalid check-out date",
+  "L’arrivée ne peut pas être passée": "Check-in cannot be in the past",
+  "Le départ doit suivre l’arrivée": "Check-out must be after check-in",
+  "60 nuits maximum en ligne, écrivez-nous au-delà": "60 nights maximum online, write to us for longer stays",
+  "Trop de demandes en peu de temps. Réessayez dans une heure ou appelez l’hôtel.": "Too many requests in a short time. Try again in an hour or call the hotel.",
+  "Cette chambre n’existe plus.": "This room is no longer available.",
+  "Choisissez au moins une étape": "Choose at least one stop",
+  "Choisissez une date": "Choose a date",
+  "Une personne au moins": "At least one person",
+  "Au-delà de 60 personnes, écrivez-nous": "For more than 60 people, write to us",
+  "Choisissez une date à partir de demain": "Choose a date from tomorrow onwards",
+  "Trop de demandes en peu de temps. Réessayez dans une heure.": "Too many requests in a short time. Try again in an hour.",
+  "Ces étapes ne sont plus proposées.": "These stops are no longer offered.",
+  "Votre message est un peu court": "Your message is a little short",
+  "Trop de messages en peu de temps. Réessayez plus tard ou appelez-nous.": "Too many messages in a short time. Try again later or call us.",
+  "Un numéro nous aide à vous rappeler vite": "A phone number helps us call you back quickly",
+};
+const tr = (lang: Lang, msg: string) => (lang === "en" ? EN[msg] ?? msg : msg);
 
 const robot = "La vérification anti-robot n’a pas abouti. Cochez la case puis renvoyez le formulaire.";
 
@@ -20,10 +48,10 @@ const contactFields = {
   phone: z.string().trim().min(6, "Indiquez un numéro joignable, avec l’indicatif").max(40),
 };
 
-function fail(err: z.ZodError, values: Record<string, string>): FormState {
+function fail(err: z.ZodError, values: Record<string, string>, lang: Lang): FormState {
   const fields: Record<string, string> = {};
-  for (const i of err.issues) fields[String(i.path[0])] ??= i.message;
-  return { error: "Certains champs sont à corriger.", fields, values };
+  for (const i of err.issues) fields[String(i.path[0])] ??= tr(lang, i.message);
+  return { error: tr(lang, "Certains champs sont à corriger."), fields, values };
 }
 
 const entries = (fd: FormData) => Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)]));
@@ -48,19 +76,21 @@ const bookingSchema = z
   .refine((d) => nightsBetween(d.check_in, d.check_out) <= 60, { path: ["check_out"], message: "60 nuits maximum en ligne, écrivez-nous au-delà" });
 
 export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
+  const lang = await getLang();
+  const en = lang === "en";
   const values = entries(fd);
   if (values.website) return { ok: true };
-  if (!(await isHuman(fd))) return { error: robot, values };
-  if (await tooMany("book", 5, 60 * 60_000)) return { error: "Trop de demandes en peu de temps. Réessayez dans une heure ou appelez l’hôtel.", values };
+  if (!(await isHuman(fd))) return { error: tr(lang, robot), values };
+  if (await tooMany("book", 5, 60 * 60_000)) return { error: tr(lang, "Trop de demandes en peu de temps. Réessayez dans une heure ou appelez l’hôtel."), values };
   const parsed = bookingSchema.safeParse(values);
-  if (!parsed.success) return fail(parsed.error, values);
+  if (!parsed.success) return fail(parsed.error, values, lang);
   const d = parsed.data;
 
   const rooms = await availability(d.check_in, d.check_out);
   const room = rooms.find((r) => r.id === d.room) as (Room & { left: number }) | undefined;
-  if (!room) return { error: "Cette chambre n’existe plus.", values };
-  if (room.left < 1) return { error: `Plus de ${room.name} libre à ces dates. Choisissez une autre chambre ou d’autres dates.`, values };
-  if (d.guests > room.capacity) return { error: `La ${room.name} accueille ${room.capacity} personnes au plus.`, values };
+  if (!room) return { error: tr(lang, "Cette chambre n’existe plus."), values };
+  if (room.left < 1) return { error: en ? `No ${room.name} left on these dates. Choose another room or other dates.` : `Plus de ${room.name} libre à ces dates. Choisissez une autre chambre ou d’autres dates.`, values };
+  if (d.guests > room.capacity) return { error: en ? `The ${room.name} sleeps ${room.capacity} at most.` : `La ${room.name} accueille ${room.capacity} personnes au plus.`, values };
 
   const nights = nightsBetween(d.check_in, d.check_out);
   const q = roomQuote(room.price, nights);
@@ -72,7 +102,7 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
       [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email, d.phone, d.country, d.arrival_time, d.airport_pickup ? 1 : 0, d.notes, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
     ),
   );
-  if (!saved.rowsAffected) return { error: `La dernière ${room.name} vient d’être réservée. Choisissez une autre chambre ou d’autres dates.`, values };
+  if (!saved.rowsAffected) return { error: en ? `The last ${room.name} has just been booked. Choose another room or other dates.` : `La dernière ${room.name} vient d’être réservée. Choisissez une autre chambre ou d’autres dates.`, values };
 
   const summary = [
     `Référence : ${ref}`,
@@ -82,16 +112,24 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
   ].join("\n");
   await notifyHotel(
     `Nouvelle réservation ${ref} · ${room.name}`,
-    `${summary}\n\nClient : ${d.name}\n${d.email}\n${d.phone}\n${d.country}\nHeure d’arrivée : ${d.arrival_time || "non précisée"}\nNavette aéroport : ${d.airport_pickup ? "oui" : "non"}\n\n${d.notes}`,
+    `${summary}${en ? "\nClient anglophone" : ""}\n\nClient : ${d.name}\n${d.email}\n${d.phone}\n${d.country}\nHeure d’arrivée : ${d.arrival_time || "non précisée"}\nNavette aéroport : ${d.airport_pickup ? "oui" : "non"}\n\n${d.notes}`,
     d.email,
   );
-  await sendMail({
-    to: d.email,
-    subject: `Votre demande de réservation ${ref} · Hôtel Mavilla`,
-    text: `Bonjour ${d.name},\n\nNous avons bien reçu votre demande :\n\n${summary}\n\nL’hôtel vous confirme la chambre par téléphone ou par e-mail. Le règlement se fait sur place.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
-  });
+  await sendMail(
+    en
+      ? {
+          to: d.email,
+          subject: `Your booking request ${ref} · Hôtel Mavilla`,
+          text: `Hello ${d.name},\n\nWe have received your request:\n\nReference: ${ref}\nRoom: ${room.name}\nFrom ${d.check_in} to ${d.check_out} (${nights} night${nights > 1 ? "s" : ""}), ${d.guests} guest${d.guests > 1 ? "s" : ""}\nEstimated total: ${fcfa(q.total)}, breakfast included\n\nThe hotel will confirm your room by phone or email. Payment is made at the hotel.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
+        }
+      : {
+          to: d.email,
+          subject: `Votre demande de réservation ${ref} · Hôtel Mavilla`,
+          text: `Bonjour ${d.name},\n\nNous avons bien reçu votre demande :\n\n${summary}\n\nL’hôtel vous confirme la chambre par téléphone ou par e-mail. Le règlement se fait sur place.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
+        },
+  );
 
-  redirect(`/reserver/confirmation/${ref}?t=${refToken(ref)}`);
+  redirect(href(lang, `/reserver/confirmation/${ref}?t=${refToken(ref)}`));
 }
 
 /* ---------- circuits ---------- */
@@ -109,16 +147,17 @@ const tourSchema = z
   .refine((d) => d.date > todayISO(), { path: ["date"], message: "Choisissez une date à partir de demain" });
 
 export async function bookTour(_: FormState, fd: FormData): Promise<FormState> {
+  const lang = await getLang();
   const values = entries(fd);
   if (fd.get("website")) return { ok: true };
-  if (!(await isHuman(fd))) return { error: robot, values };
-  if (await tooMany("tour", 5, 60 * 60_000)) return { error: "Trop de demandes en peu de temps. Réessayez dans une heure.", values };
+  if (!(await isHuman(fd))) return { error: tr(lang, robot), values };
+  if (await tooMany("tour", 5, 60 * 60_000)) return { error: tr(lang, "Trop de demandes en peu de temps. Réessayez dans une heure."), values };
   const parsed = tourSchema.safeParse({ ...values, tours: fd.getAll("tours").map(String) });
-  if (!parsed.success) return fail(parsed.error, values);
+  if (!parsed.success) return fail(parsed.error, values, lang);
   const d = parsed.data;
   const all = await getTours();
   const chosen = all.filter((t) => d.tours.includes(t.id));
-  if (!chosen.length) return { error: "Ces étapes ne sont plus proposées.", values };
+  if (!chosen.length) return { error: tr(lang, "Ces étapes ne sont plus proposées."), values };
   const q = tourQuote(chosen.map((t) => t.price), d.people);
   const ref = makeRef("TR");
   await run(
@@ -128,7 +167,11 @@ export async function bookTour(_: FormState, fd: FormData): Promise<FormState> {
   );
   const summary = `Référence : ${ref}\nÉtapes : ${chosen.map((t) => t.region).join(", ")}\nDate : ${frDate(d.date)}\nPersonnes : ${d.people}\nTotal indicatif : ${fcfa(q.total)}`;
   await notifyHotel(`Circuit ${ref} · ${chosen.map((t) => t.region).join(", ")}`, `${summary}\n\n${d.name}\n${d.email}\n${d.phone}\nLangue : ${d.language}\n\n${d.notes}`, d.email);
-  await sendMail({
+  await sendMail(lang === "en" ? {
+    to: d.email,
+    subject: `Your tour ${ref} · Hôtel Mavilla`,
+    text: `Hello ${d.name},\n\nThank you for your tour request:\n\nReference: ${ref}\nStops: ${chosen.map((t) => t.region).join(", ")}\nDate: ${d.date}\nGuests: ${d.people}\nIndicative total: ${fcfa(q.total)}\n\nOur team will contact you to set the departure time and confirm the price.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`,
+  } : {
     to: d.email,
     subject: `Votre circuit ${ref} · Hôtel Mavilla`,
     text: `Bonjour ${d.name},\n\nMerci pour votre demande de circuit :\n\n${summary}\n\nNotre équipe vous recontacte pour fixer l’heure de départ et confirmer le tarif.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`,
@@ -151,14 +194,15 @@ const messageSchema = z.object({
 });
 
 export async function sendMessage(_: FormState, fd: FormData): Promise<FormState> {
+  const lang = await getLang();
   const values = entries(fd);
   if (values.website) return { ok: true };
-  if (!(await isHuman(fd))) return { error: robot, values };
-  if (await tooMany("msg", 6, 60 * 60_000)) return { error: "Trop de messages en peu de temps. Réessayez plus tard ou appelez-nous.", values };
+  if (!(await isHuman(fd))) return { error: tr(lang, robot), values };
+  if (await tooMany("msg", 6, 60 * 60_000)) return { error: tr(lang, "Trop de messages en peu de temps. Réessayez plus tard ou appelez-nous."), values };
   const parsed = messageSchema.safeParse(values);
-  if (!parsed.success) return fail(parsed.error, values);
+  if (!parsed.success) return fail(parsed.error, values, lang);
   const d = parsed.data;
-  if (d.kind === "event" && d.phone.length < 6) return { error: "Certains champs sont à corriger.", fields: { phone: "Un numéro nous aide à vous rappeler vite" }, values };
+  if (d.kind === "event" && d.phone.length < 6) return { error: tr(lang, "Certains champs sont à corriger."), fields: { phone: tr(lang, "Un numéro nous aide à vous rappeler vite") }, values };
   await run(
     `INSERT INTO messages (kind,subject,name,email,phone,message,event_type,event_date,guests) VALUES (?,?,?,?,?,?,?,?,?)`,
     [d.kind, d.subject, d.name, d.email, d.phone, d.message, d.event_type, d.event_date, d.guests],
@@ -166,7 +210,7 @@ export async function sendMessage(_: FormState, fd: FormData): Promise<FormState
   const title = d.kind === "event" ? `Demande de devis · ${d.event_type || "événement"}` : `Message · ${d.subject || "contact"}`;
   await notifyHotel(
     title,
-    `${d.name}\n${d.email}\n${d.phone}\n${d.kind === "event" ? `Événement : ${d.event_type}, le ${d.event_date || "?"}, ${d.guests || "?"} invités\n` : ""}\n${d.message}`,
+    `${lang === "en" ? "Message en anglais\n" : ""}${d.name}\n${d.email}\n${d.phone}\n${d.kind === "event" ? `Événement : ${d.event_type}, le ${d.event_date || "?"}, ${d.guests || "?"} invités\n` : ""}\n${d.message}`,
     d.email,
   );
   return { ok: true };

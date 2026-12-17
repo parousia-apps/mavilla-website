@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { langOf } from "@/lib/i18n";
 import s from "./HeroSlides.module.css";
 
 type Slide = { src: string; alt: string; caption: string };
@@ -9,6 +11,7 @@ type Slide = { src: string; alt: string; caption: string };
 export default function HeroSlides({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const en = langOf(usePathname()) === "en";
 
   useEffect(() => {
     if (paused) return;
@@ -33,13 +36,13 @@ export default function HeroSlides({ slides }: { slides: Slide[] }) {
           <span className={s.track} aria-hidden="true">
             <span key={`${i}-${paused}`} className={s.fill} data-run={!paused} />
           </span>
-          <button type="button" className={s.btn} onClick={() => setI((n) => (n - 1 + slides.length) % slides.length)} aria-label="Photo précédente">
+          <button type="button" className={s.btn} onClick={() => setI((n) => (n - 1 + slides.length) % slides.length)} aria-label={en ? "Previous photo" : "Photo précédente"}>
             ←
           </button>
-          <button type="button" className={s.btn} onClick={() => setI((n) => (n + 1) % slides.length)} aria-label="Photo suivante">
+          <button type="button" className={s.btn} onClick={() => setI((n) => (n + 1) % slides.length)} aria-label={en ? "Next photo" : "Photo suivante"}>
             →
           </button>
-          <button type="button" className={s.btn} onClick={() => setPaused((p) => !p)} aria-label={paused ? "Relancer le diaporama" : "Mettre le diaporama en pause"}>
+          <button type="button" className={s.btn} onClick={() => setPaused((p) => !p)} aria-label={paused ? (en ? "Play slideshow" : "Relancer le diaporama") : en ? "Pause slideshow" : "Mettre le diaporama en pause"}>
             {paused ? "▶" : "❚❚"}
           </button>
         </div>

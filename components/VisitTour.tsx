@@ -11,6 +11,8 @@ import {
 } from "react";
 import gsap from "gsap";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+import { usePathname } from "next/navigation";
+import { href, langOf } from "@/lib/i18n";
 import type { Scene } from "@/lib/tour-scenes";
 import s from "./VisitTour.module.css";
 
@@ -28,6 +30,8 @@ export default function VisitTour({
   scenes: Scene[];
   rooms: RoomInfo;
 }) {
+  const lang = langOf(usePathname());
+  const en = lang === "en";
   const [index, setIndex] = useState(0);
   const [spot, setSpot] = useState<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -273,21 +277,20 @@ export default function VisitTour({
           <p className={s.text}>{scene.text}</p>
           {room && (
             <p className={s.price}>
-              <span className="num">{room.price}</span> la nuit, petit-déjeuner
-              compris
+              <span className="num">{room.price}</span> {en ? "per night, breakfast included" : "la nuit, petit-déjeuner compris"}
             </p>
           )}
           <div className={s.links}>
             {room && (
               <Link
-                href={`/reserver?chambre=${scene.roomSlug}`}
+                href={href(lang, `/reserver?chambre=${scene.roomSlug}`)}
                 className="btn btn-light"
               >
-                Réserver cette chambre
+                {en ? "Book this room" : "Réserver cette chambre"}
               </Link>
             )}
             {scene.cta && (
-              <Link href={scene.cta.href} className="more">
+              <Link href={href(lang, scene.cta.href)} className="more">
                 {scene.cta.label}{" "}
                 <span className="arrow" aria-hidden="true">
                   →
@@ -346,7 +349,7 @@ export default function VisitTour({
                 type="button"
                 onClick={() => setSpot(null)}
                 className={s.close}
-                aria-label="Fermer"
+                aria-label={en ? "Close" : "Fermer"}
               >
                 ×
               </button>
@@ -354,7 +357,7 @@ export default function VisitTour({
           )}
         </div>
         <p className={s.hint} aria-hidden="true">
-          Touchez les cercles pour découvrir les détails
+          {en ? "Tap the circles to discover the details" : "Touchez les cercles pour découvrir les détails"}
         </p>
         <div ref={doors} className={s.doors} aria-hidden="true">
           <div className={s.leaf} />
@@ -372,11 +375,11 @@ export default function VisitTour({
           className={s.navBtn}
           onClick={() => go(index - 1)}
           disabled={!prev}
-          aria-label={prev ? `Revenir à : ${prev.title}` : "Début de la visite"}
+          aria-label={prev ? (en ? `Back to: ${prev.title}` : `Revenir à : ${prev.title}`) : en ? "Start of the tour" : "Début de la visite"}
         >
           ←
         </button>
-        <nav className={s.track} aria-label="Itinéraire de la visite">
+        <nav className={s.track} aria-label={en ? "Tour route" : "Itinéraire de la visite"}>
           <svg
             viewBox="0 0 1000 76"
             preserveAspectRatio="none"
@@ -428,17 +431,17 @@ export default function VisitTour({
               onClick={() => go(index + 1)}
             >
               <small>
-                {index === 0 ? "Poussez la porte" : "Pièce suivante"}
+                {index === 0 ? (en ? "Push the door" : "Poussez la porte") : en ? "Next room" : "Pièce suivante"}
               </small>
               <span>
                 {next.title} <span aria-hidden="true">→</span>
               </span>
             </button>
           ) : (
-            <Link href="/reserver" className={s.nextBtn}>
-              <small>Fin de la visite</small>
+            <Link href={href(lang, "/reserver")} className={s.nextBtn}>
+              <small>{en ? "End of the tour" : "Fin de la visite"}</small>
               <span>
-                Réserver votre séjour <span aria-hidden="true">→</span>
+                {en ? "Book your stay" : "Réserver votre séjour"} <span aria-hidden="true">→</span>
               </span>
             </Link>
           )}

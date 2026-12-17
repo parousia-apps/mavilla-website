@@ -5,13 +5,66 @@ import { useActionState, useMemo, useState } from "react";
 import { bookTour, type FormState } from "@/app/actions";
 import { fcfa, hotel } from "@/lib/hotel";
 import { tourQuote } from "@/lib/pricing";
+import { usePathname } from "next/navigation";
+import { langOf } from "@/lib/i18n";
 import Field, { Honeypot } from "./Field";
 import s from "@/app/(site)/pages.module.css";
 import t from "./TourForm.module.css";
 
-type T = { id: number; region: string; price: number };
+type Stop = { id: number; region: string; price: number };
 
-export default function TourForm({ tours, minDate }: { tours: T[]; minDate: string }) {
+const TR = {
+  fr: {
+    done: "C’est noté, en route.",
+    saved: "Votre demande",
+    saved2: "est enregistrée. Total indicatif :",
+    next: "L’équipe vous rappelle pour fixer l’heure de départ et confirmer le tarif.",
+    steps: "Vos étapes",
+    date: "Date du circuit",
+    people: "Nombre de personnes",
+    lang: "Langue de la visite",
+    pickup: "Départ",
+    fromHotel: "De l’Hôtel Mavilla",
+    other: "Autre lieu à Cotonou",
+    name: "Nom et prénom",
+    phone: "Téléphone ou WhatsApp",
+    email: "E-mail",
+    notes: "Précisions",
+    notesPh: "Âge des enfants, lieu de prise en charge, besoins particuliers…",
+    totalFor: (n: number) => `Total indicatif pour ${n} personne${n > 1 ? "s" : ""}`,
+    pack: (n: number, d: string) => `Package de ${n} étapes : −${hotel.packageDiscount} %, soit ${d} de moins`,
+    sending: "Envoi en cours…",
+    book: "Réserver ce circuit",
+    hint: "Aucun paiement en ligne. Le tarif est confirmé par l’hôtel avant le départ.",
+  },
+  en: {
+    done: "Got it, you’re on your way.",
+    saved: "Your request",
+    saved2: "has been saved. Indicative total:",
+    next: "The team will call you back to set the departure time and confirm the price.",
+    steps: "Your stops",
+    date: "Tour date",
+    people: "Number of people",
+    lang: "Tour language",
+    pickup: "Departure",
+    fromHotel: "From Hôtel Mavilla",
+    other: "Somewhere else in Cotonou",
+    name: "Full name",
+    phone: "Phone or WhatsApp",
+    email: "Email",
+    notes: "Details",
+    notesPh: "Children’s ages, pick-up point, special needs…",
+    totalFor: (n: number) => `Indicative total for ${n} ${n > 1 ? "people" : "person"}`,
+    pack: (n: number, d: string) => `${n}-stop package: ${hotel.packageDiscount}% off, you save ${d}`,
+    sending: "Sending…",
+    book: "Book this tour",
+    hint: "No online payment. The hotel confirms the price before departure.",
+  },
+};
+
+export default function TourForm({ tours, minDate }: { tours: Stop[]; minDate: string }) {
+  const lang = langOf(usePathname());
+  const L = TR[lang];
   const [state, action, pending] = useActionState<FormState, FormData>(bookTour, {});
   const [picked, setPicked] = useState<number[]>(tours.length ? [tours[0].id] : []);
   const [people, setPeople] = useState(2);
@@ -22,11 +75,11 @@ export default function TourForm({ tours, minDate }: { tours: T[]; minDate: stri
   if (state.ok && v.ref)
     return (
       <div className={s.success} role="status">
-        <h3 className="h2">C’est noté, en route.</h3>
+        <h3 className="h2">{L.done}</h3>
         <p className="lede">
-          Votre demande <strong className="num">{v.ref}</strong> est enregistrée. Total indicatif : <span className="num">{fcfa(Number(v.total))}</span>.
+          {L.saved} <strong className="num">{v.ref}</strong> {L.saved2} <span className="num">{fcfa(Number(v.total))}</span>.
         </p>
-        <p className="muted">L’équipe vous rappelle pour fixer l’heure de départ et confirmer le tarif.</p>
+        <p className="muted">{L.next}</p>
       </div>
     );
 
@@ -35,7 +88,7 @@ export default function TourForm({ tours, minDate }: { tours: T[]; minDate: stri
       <Honeypot />
       {state.error && <p className={s.formError} role="alert">{state.error}</p>}
       <fieldset className={t.steps}>
-        <legend className="label">Vos étapes</legend>
+        <legend className="label">{L.steps}</legend>
         {tours.map((x) => {
           const on = picked.includes(x.id);
           return (
@@ -55,9 +108,9 @@ export default function TourForm({ tours, minDate }: { tours: T[]; minDate: stri
         {e.tours && <p className="error">{e.tours}</p>}
       </fieldset>
       <div className="grid-2">
-        <Field name="date" label="Date du circuit" type="date" min={minDate} required defaultValue={v.date} error={e.date} />
+        <Field name="date" label={L.date} type="date" min={minDate} required defaultValue={v.date} error={e.date} />
         <div className="field">
-          <label htmlFor="f-people">Nombre de personnes</label>
+          <label htmlFor="f-people">{L.people}</label>
           <input
             id="f-people"
             className="input"
@@ -72,28 +125,28 @@ export default function TourForm({ tours, minDate }: { tours: T[]; minDate: stri
           />
           {e.people && <p className="error">{e.people}</p>}
         </div>
-        <Field as="select" name="language" label="Langue de la visite" required defaultValue={v.language || "fr"} options={[{ value: "fr", label: "Français" }, { value: "en", label: "English" }]} />
-        <Field as="select" name="pickup" label="Départ" required defaultValue={v.pickup || "hotel"} options={[{ value: "hotel", label: "De l’Hôtel Mavilla" }, { value: "autre", label: "Autre lieu à Cotonou" }]} />
-        <Field name="name" label="Nom et prénom" autoComplete="name" required defaultValue={v.name} error={e.name} />
-        <Field name="phone" label="Téléphone ou WhatsApp" type="tel" autoComplete="tel" required defaultValue={v.phone} error={e.phone} />
+        <Field as="select" name="language" label={L.lang} required defaultValue={v.language || lang} options={[{ value: "fr", label: "Français" }, { value: "en", label: "English" }]} />
+        <Field as="select" name="pickup" label={L.pickup} required defaultValue={v.pickup || "hotel"} options={[{ value: "hotel", label: L.fromHotel }, { value: "autre", label: L.other }]} />
+        <Field name="name" label={L.name} autoComplete="name" required defaultValue={v.name} error={e.name} />
+        <Field name="phone" label={L.phone} type="tel" autoComplete="tel" required defaultValue={v.phone} error={e.phone} />
       </div>
-      <Field name="email" label="E-mail" type="email" autoComplete="email" required defaultValue={v.email} error={e.email} />
-      <Field as="textarea" name="notes" label="Précisions" defaultValue={v.notes} placeholder="Âge des enfants, lieu de prise en charge, besoins particuliers…" />
+      <Field name="email" label={L.email} type="email" autoComplete="email" required defaultValue={v.email} error={e.email} />
+      <Field as="textarea" name="notes" label={L.notes} defaultValue={v.notes} placeholder={L.notesPh} />
 
       <div className={t.total} aria-live="polite">
         <div>
-          <p className="muted">Total indicatif pour {Math.max(1, people)} personne{people > 1 ? "s" : ""}</p>
+          <p className="muted">{L.totalFor(Math.max(1, people))}</p>
           {q.discount > 0 && (
-            <p className={t.saving}>Package de {picked.length} étapes : −{hotel.packageDiscount} %, soit {fcfa(q.discount)} de moins</p>
+            <p className={t.saving}>{L.pack(picked.length, fcfa(q.discount))}</p>
           )}
         </div>
         <p className={`num ${t.amount}`}>{fcfa(q.total)}</p>
       </div>
       <Turnstile reset={state} />
       <button className="btn" type="submit" disabled={pending || picked.length === 0} style={{ justifySelf: "start", minWidth: 260 }}>
-        {pending ? "Envoi en cours…" : "Réserver ce circuit"}
+        {pending ? L.sending : L.book}
       </button>
-      <p className="hint">Aucun paiement en ligne. Le tarif est confirmé par l’hôtel avant le départ.</p>
+      <p className="hint">{L.hint}</p>
     </form>
   );
 }

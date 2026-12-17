@@ -2,7 +2,8 @@
 .heroText { position: relative; z-index: 2; display: grid; justify-items: center; align-content: center; text-align: center; padding-top: 140px; }
 .heroTitle { font-size: var(--t-hero); line-height: 0.98; letter-spacing: -0.02em; max-width: 18ch; }
 .heroTitle em { display: block; }
-.heroBar { position: relative; z-index: 3; padding-bottom: 104px; padding-top: var(--s-7); max-width: 1080px; }
+.heroBar { position: relative; z-index: 3; padding-bottom: 104px; padding-top: var(--s-7); max-width: 1080px; pointer-events: none; }
+.heroBar > * { pointer-events: auto; }
 
 .welcome { overflow: hidden; }
 .welcomeGrid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }

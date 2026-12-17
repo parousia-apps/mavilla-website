@@ -163,3 +163,88 @@ export const scenes: Scene[] = [
     ],
   },
 ];
+
+type SceneText = { place: string; title: string; text: string; hotspots: [string, string][]; cta?: string };
+
+const en: Record<string, SceneText> = {
+  facade: {
+    place: "Rue 1458, Akpakpa",
+    title: "Welcome to Mavilla",
+    text: "Four floors, a column of blue glass and, right at the top, a rooftop with its bar. The hotel is a few steps from the Lom-Nava mosque, in Akpakpa. Push the door.",
+    hotspots: [["The glass column", "The blue line running up all four floors that makes the hotel easy to spot from the street."], ["The entrance", "The glass doors open straight onto the reception."], ["We are expecting you", "Check-in from 1 pm, check-out by noon. Free parking for guests."]],
+  },
+  reception: {
+    place: "Welcome",
+    title: "The reception",
+    text: "A grey marble counter engraved with the Mavilla diamond. This is where we hand you your keys, organise your tours and call your taxi.",
+    hotspots: [["The Mavilla diamond", "The hotel’s logo, set into the marble of the counter."], ["The counter", "Bookings, tours, free airport shuttle: everything is arranged here, on the spot."], ["Nice and cool", "The lobby is air-conditioned, like the whole hotel."]],
+    cta: "Book a tour at the reception",
+  },
+  salon: {
+    place: "Welcome",
+    title: "The lounge",
+    text: "Orange sofas, a screen and the flag of Benin: the lounge where you wait for your guide or meet your family. At the back, the lift goes up to the rooms and the rooftop bar.",
+    hotspots: [["The sofas", "A comfortable corner to wait before a tour sets off."], ["Green, yellow, red", "The flag of Benin welcomes visitors."], ["The lift", "It serves the four floors of rooms and the rooftop, where the bar awaits you for a last drink."]],
+  },
+  restaurant: {
+    place: "Restaurant",
+    title: "The dining room",
+    text: "Mosaic columns, golden curtains, a dark marble floor. Breakfast is served here every morning, then amiwo, ablo and grilled fish.",
+    hotspots: [["The columns", "Clad in dark mosaic, they set the rhythm of the whole room."], ["Laid tables", "Round tables for two, long tables for groups."], ["Golden curtains", "Daylight filtered into gold."], ["The screen", "Handy for working lunches and receptions."]],
+    cta: "See the menu",
+  },
+  prestige: {
+    place: "Events",
+    title: "The Salle Prestige",
+    text: "White tablecloths, red chairs, a hot buffet: the large hall is set for weddings, birthdays and gala dinners.",
+    hotspots: [["The buffet", "The restaurant caters on site, from cocktails to dessert."], ["Banquet style", "Long laid tables, arranged for the number of guests."], ["The decoration", "Flowers and colours to your taste, to be set out in your quote."]],
+    cta: "Request a quote",
+  },
+  royale: {
+    place: "Events",
+    title: "The Salle Royale",
+    text: "The working room: a large U-shaped table, dressed chairs, air conditioning and a presentation wall. Seminars, training days and meetings.",
+    hotspots: [["U-shaped table", "Or theatre style, or classroom: the room can be rearranged."], ["Presentation wall", "For your banners, your slides, your speeches."], ["Mosaic columns", "The same finish as the restaurant, for a consistent look."]],
+    cta: "Organise a seminar",
+  },
+  standard: {
+    place: "Rooms",
+    title: "Triple Standard",
+    text: "A coral wall, brass wall lamps and a large white bed. The simplest room keeps the essentials: air conditioning and a private shower room.",
+    hotspots: [["The bed", "Large white bedding, made up every day."], ["The wall lamps", "A soft light for reading in the evening."], ["Air conditioning", "Adjustable from the room."]],
+  },
+  classique: {
+    place: "Rooms",
+    title: "Triple Classique",
+    text: "Light walls, a ceiling fan as well as air conditioning, a bedside table with a phone. Calm, clean, restful.",
+    hotspots: [["The bed", "Generous bedding for families and business travellers alike."], ["The ceiling fan", "For those who prefer moving air to air conditioning."], ["The bedside table", "With a phone to call the reception."]],
+  },
+  confort: {
+    place: "Rooms",
+    title: "Triple Confort",
+    text: "An ice-blue wall, blackout curtains and a real seating area. The room for staying several days, and for working in peace.",
+    hotspots: [["The seating area", "An armchair and a bench to read or work."], ["Blackout curtains", "To sleep in after a day at Ganvié."], ["The bed", "Premium bedding, indigo linen."]],
+  },
+  deluxe: {
+    place: "Rooms",
+    title: "Triple Deluxe",
+    text: "The emerald wall, golden wall lamps and a large bed dressed in floral linen: the finest room in the house, for special occasions.",
+    hotspots: [["The emerald wall", "The colour that sets the Deluxe apart."], ["Mood lighting", "Two golden wall lamps on either side of the bed."], ["The large bed", "Floral linen, premium bedding."]],
+  },
+};
+
+export function scenesFor(lang: "fr" | "en"): Scene[] {
+  if (lang === "fr") return scenes;
+  return scenes.map((sc) => {
+    const t = en[sc.id];
+    if (!t) return sc;
+    return {
+      ...sc,
+      place: t.place,
+      title: t.title,
+      text: t.text,
+      hotspots: sc.hotspots.map((h, i) => (t.hotspots[i] ? { ...h, title: t.hotspots[i][0], text: t.hotspots[i][1] } : h)),
+      cta: sc.cta && t.cta ? { ...sc.cta, label: t.cta } : sc.cta,
+    };
+  });
+}

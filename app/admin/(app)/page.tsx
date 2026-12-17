@@ -54,8 +54,8 @@ export default async function Dashboard() {
           <strong>{occ} %</strong>
           <span>d’occupation ce soir ({Number(k?.occupied)} sur {Number(k?.stock)})</span>
         </Link>
-        <div className={s.kpi}>
-          <strong style={{ fontSize: "1.9rem" }}>{fcfa(Number(k?.month))}</strong>
+        <div className={`${s.kpi} ${s.kpiMoney}`}>
+          <strong>{fcfa(Number(k?.month))}</strong>
           <span>confirmés ce mois-ci</span>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
+import { langOf } from "@/lib/i18n";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import LogoMark, { PLANE_ARC } from "./LogoMark";
 import styles from "./PageLoader.module.css";
@@ -90,6 +91,12 @@ export default function PageLoader() {
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin || url.pathname === location.pathname || url.pathname.startsWith("/admin")) return;
       e.preventDefault();
+      // changer de langue recharge la page : le routeur garderait sinon les mises en page de l'autre langue en cache
+      if (langOf(url.pathname) !== langOf(location.pathname)) {
+        busy.current = true;
+        cover().eventCallback("onComplete", () => location.assign(url.pathname + (a.hasAttribute("hreflang") ? location.search : url.search) + url.hash));
+        return;
+      }
       busy.current = true;
       (window as W).__curtain = true;
       shownAt.current = performance.now();

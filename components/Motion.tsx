@@ -168,7 +168,10 @@ export default function Motion() {
       },
     );
 
-    requestAnimationFrame(() => ScrollTrigger.refresh());
+    requestAnimationFrame(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
     };
 
     if ((window as unknown as { __curtain?: boolean }).__curtain) window.addEventListener("mavilla:reveal", start, { once: true });

@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
-import { locked, run } from "@/lib/db";
+import { locked, one, run } from "@/lib/db";
+import { MAX_PHOTO, isCustomPhoto, photoType, removePhoto, savePhoto } from "@/lib/photos";
+import { seedRooms, seedTours } from "@/lib/seed-data";
 import { clearHits, tooMany } from "@/lib/guard";
 import { availability, roomFree, roomFreeArgs } from "@/lib/data";
 import { isISODate, makeRef, nightsBetween, roomQuote } from "@/lib/pricing";
@@ -98,10 +100,12 @@ export async function updateRoom(fd: FormData) {
       stock: z.coerce.number().int().min(0).max(500),
       tagline: z.string().trim().max(120),
       description: z.string().trim().max(2000),
+      tagline_en: z.string().trim().max(120).default(""),
+      description_en: z.string().trim().max(2000).default(""),
     })
     .parse(Object.fromEntries(fd));
-  await run(`UPDATE rooms SET price = ?, stock = ?, tagline = ?, description = ?, active = ? WHERE id = ?`, [
-    d.price, d.stock, d.tagline, d.description, fd.get("active") ? 1 : 0, d.id,
+  await run(`UPDATE rooms SET price = ?, stock = ?, tagline = ?, description = ?, tagline_en = ?, description_en = ?, active = ? WHERE id = ?`, [
+    d.price, d.stock, d.tagline, d.description, d.tagline_en, d.description_en, fd.get("active") ? 1 : 0, d.id,
   ]);
   revalidatePath("/", "layout");
 }
@@ -109,8 +113,55 @@ export async function updateRoom(fd: FormData) {
 export async function updateTour(fd: FormData) {
   await requireAdmin();
   const d = z
-    .object({ id: z.coerce.number().int().positive(), price: z.coerce.number().int().min(0).max(10_000_000), summary: z.string().trim().max(600) })
+    .object({
+      id: z.coerce.number().int().positive(),
+      price: z.coerce.number().int().min(0).max(10_000_000),
+      summary: z.string().trim().max(600),
+      summary_en: z.string().trim().max(600).default(""),
+    })
     .parse(Object.fromEntries(fd));
-  await run(`UPDATE tours SET price = ?, summary = ?, active = ? WHERE id = ?`, [d.price, d.summary, fd.get("active") ? 1 : 0, d.id]);
+  await run(`UPDATE tours SET price = ?, summary = ?, summary_en = ?, active = ? WHERE id = ?`, [d.price, d.summary, d.summary_en, fd.get("active") ? 1 : 0, d.id]);
+  revalidatePath("/", "layout");
+}
+
+const photoTarget = z.object({ kind: z.enum(["room", "tour"]), id: z.coerce.number().int().positive() });
+
+async function photoRow(kind: "room" | "tour", id: number) {
+  const table = kind === "room" ? "rooms" : "tours";
+  return one<{ slug: string; image: string }>(`SELECT slug, image FROM ${table} WHERE id = ?`, [id]);
+}
+
+export async function setPhoto(_: { error?: string; ok?: number }, fd: FormData): Promise<{ error?: string; ok?: number }> {
+  await requireAdmin();
+  const t = photoTarget.safeParse({ kind: fd.get("kind"), id: fd.get("id") });
+  const file = fd.get("photo");
+  if (!t.success || !(file instanceof File)) return { error: "Photo manquante." };
+  if (file.size > MAX_PHOTO) return { error: "Photo trop lourde (4 Mo maximum)." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const ext = photoType(bytes);
+  if (!ext) return { error: "Ce fichier n’est pas une photo JPEG, PNG ou WebP." };
+  const row = await photoRow(t.data.kind, t.data.id);
+  if (!row) return { error: "Élément introuvable." };
+  let url: string;
+  try {
+    url = await savePhoto(`${t.data.kind}-${row.slug}`, bytes, ext);
+  } catch (e) {
+    return { error: e instanceof Error && e.message === "NO_STORAGE" ? "Le stockage des photos n’est pas encore activé sur Vercel (Storage, puis Blob)." : "La photo n’a pas pu être enregistrée. Réessayez." };
+  }
+  await run(`UPDATE ${t.data.kind === "room" ? "rooms" : "tours"} SET image = ? WHERE id = ?`, [url, t.data.id]);
+  await removePhoto(row.image);
+  revalidatePath("/", "layout");
+  return { ok: Date.now() };
+}
+
+export async function resetPhoto(fd: FormData) {
+  await requireAdmin();
+  const t = photoTarget.parse({ kind: fd.get("kind"), id: fd.get("id") });
+  const row = await photoRow(t.kind, t.id);
+  if (!row || !isCustomPhoto(row.image)) return;
+  const original = (t.kind === "room" ? seedRooms : seedTours).find((x) => x.slug === row.slug)?.image;
+  if (!original) return;
+  await run(`UPDATE ${t.kind === "room" ? "rooms" : "tours"} SET image = ? WHERE id = ?`, [original, t.id]);
+  await removePhoto(row.image);
   revalidatePath("/", "layout");
 }

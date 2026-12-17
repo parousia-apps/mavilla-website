@@ -2,8 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { langOf } from "@/lib/i18n";
 
-const AVOID = "form[aria-label='Vérifier les disponibilités'] button[type=submit], main form button[type=submit]";
+const AVOID = "form[data-booking-bar] button[type=submit], main form button[type=submit]";
 
 export default function WhatsAppButton({ href }: { href: string }) {
   const path = usePathname();
@@ -47,7 +48,7 @@ export default function WhatsAppButton({ href }: { href: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Écrire à l’hôtel sur WhatsApp"
+      aria-label={langOf(path) === "en" ? "Message the hotel on WhatsApp" : "Écrire à l’hôtel sur WhatsApp"}
       tabIndex={hidden ? -1 : undefined}
     >
       <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

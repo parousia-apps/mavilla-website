@@ -56,7 +56,7 @@ export default async function Reservations({ searchParams }: Props) {
         <form className={s.row} role="search">
           {statut && <input type="hidden" name="statut" value={statut} />}
           <label className="sr-only" htmlFor="q">Rechercher</label>
-          <input id="q" className="input" name="q" defaultValue={q} placeholder="Nom, référence, téléphone" style={{ minWidth: 260 }} />
+          <input id="q" className={`input ${s.search}`} name="q" defaultValue={q} placeholder="Nom, référence, téléphone" />
           <button className="btn btn-sm" type="submit">Rechercher</button>
         </form>
       </div>
@@ -97,15 +97,15 @@ export default async function Reservations({ searchParams }: Props) {
                       {b.email !== "—" && <a href={`mailto:${b.email}?subject=${encodeURIComponent(`Votre réservation ${b.ref}`)}`}>{b.email}</a>}
                       <a href={`https://wa.me/${b.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
                     </td>
-                    <td>
+                    <td data-label="Chambre">
                       {b.room_name}
                       <div className="muted">{b.guests} pers.</div>
                     </td>
-                    <td className="num">
+                    <td className="num" data-label="Séjour">
                       {shortDate(b.check_in)} → {shortDate(b.check_out)}
                       <div className="muted">{b.nights} nuit{b.nights > 1 ? "s" : ""}{b.check_in === todayISO() ? ", arrive aujourd’hui" : ""}</div>
                     </td>
-                    <td className="num">
+                    <td className="num" data-label="Total">
                       {fcfa(b.total)}
                       {b.discount > 0 && <div className="muted">remise {fcfa(b.discount)}</div>}
                     </td>

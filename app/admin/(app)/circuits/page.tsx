@@ -51,14 +51,14 @@ export default async function Circuits() {
                       <a href={`tel:${t.phone.replace(/\s/g, "")}`}>{t.phone}</a>
                       <a href={`mailto:${t.email}`}>{t.email}</a>
                     </td>
-                    <td>
+                    <td data-label="Étapes">
                       {(JSON.parse(t.tour_ids) as number[]).map((id) => names.get(id) ?? "?").join(", ")}
                       <div className="muted">{t.language === "en" ? "En anglais" : "En français"}, départ {t.pickup === "hotel" ? "de l’hôtel" : "autre lieu"}</div>
                       {t.notes && <details className={s.details}><summary>Précisions</summary><p>{t.notes}</p></details>}
                     </td>
-                    <td className="num">{shortDate(t.date)}</td>
-                    <td className="num">{t.people}</td>
-                    <td className="num">{fcfa(t.total)}{t.discount > 0 && <div className="muted">package −{fcfa(t.discount)}</div>}</td>
+                    <td className="num" data-label="Date">{shortDate(t.date)}</td>
+                    <td className="num" data-label="Personnes">{t.people}</td>
+                    <td className="num" data-label="Total">{fcfa(t.total)}{t.discount > 0 && <div className="muted">package −{fcfa(t.discount)}</div>}</td>
                     <td><Status value={t.status} /></td>
                     <td><StatusButtons id={t.id} status={t.status} kind="tour" /></td>
                   </tr>

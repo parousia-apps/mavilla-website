@@ -1,3 +1,8 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { langOf } from "@/lib/i18n";
+
 type Base = {
   name: string;
   label: string;
@@ -12,6 +17,7 @@ type AreaProps = Base & { as: "textarea"; placeholder?: string };
 type SelectProps = Base & { as: "select"; options: { value: string; label: string }[] };
 
 export default function Field(p: InputProps | AreaProps | SelectProps) {
+  const en = langOf(usePathname()) === "en";
   const id = `f-${p.name}`;
   const desc = p.error ? `${id}-err` : p.hint ? `${id}-hint` : undefined;
   const common = {
@@ -26,7 +32,7 @@ export default function Field(p: InputProps | AreaProps | SelectProps) {
     <div className="field">
       <label htmlFor={id}>
         {p.label}
-        {!p.required && <span className="muted"> (facultatif)</span>}
+        {!p.required && <span className="muted">{en ? " (optional)" : " (facultatif)"}</span>}
       </label>
       {p.as === "textarea" ? (
         <textarea className="textarea" placeholder={p.placeholder} {...common} />

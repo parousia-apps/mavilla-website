@@ -245,3 +245,4 @@ p { margin: 0; text-wrap: pretty; }
 html.motion [data-split],
 html.motion [data-reveal],
 html.motion [data-reveal-group] > * { opacity: 0; }
+.lang-switch { font-weight: 600; }

@@ -11,6 +11,9 @@ export const seedRooms = [
     size: "",
     image: "/images/ch00-standard.jpg",
     amenities: ["Climatisation", "Salle d’eau privée", "Wi-Fi", "Télévision", "Petit-déjeuner inclus"],
+    taglineEn: "The essentials, done well",
+    descriptionEn: "A large bed, a coral wall and the soft glow of wall lamps. The simplest room in the house keeps everything that matters: air conditioning, a private shower room, Wi-Fi and breakfast every morning.",
+    amenitiesEn: ["Air conditioning", "Private shower room", "Wi-Fi", "Television", "Breakfast included"],
     sort: 1,
   },
   {
@@ -25,6 +28,9 @@ export const seedRooms = [
     size: "",
     image: "/images/ch2.jpg",
     amenities: ["Climatisation", "Ventilateur", "Salle d’eau privée", "Wi-Fi", "Télévision", "Petit-déjeuner inclus"],
+    taglineEn: "Calm, bright, restful",
+    descriptionEn: "Light walls, a ceiling fan and air conditioning, generous bedding: the Classique suits business trips as well as families discovering Cotonou.",
+    amenitiesEn: ["Air conditioning", "Ceiling fan", "Private shower room", "Wi-Fi", "Television", "Breakfast included"],
     sort: 2,
   },
   {
@@ -39,6 +45,9 @@ export const seedRooms = [
     size: "",
     image: "/images/ch0.jpg",
     amenities: ["Climatisation", "Coin salon", "Literie premium", "Salle d’eau privée", "Wi-Fi", "Petit-déjeuner inclus"],
+    taglineEn: "More space and a seating area",
+    descriptionEn: "A larger room with a seating area, blackout curtains and premium bedding. Ideal for staying several days and working in peace.",
+    amenitiesEn: ["Air conditioning", "Seating area", "Premium bedding", "Private shower room", "Wi-Fi", "Breakfast included"],
     sort: 3,
   },
   {
@@ -53,6 +62,9 @@ export const seedRooms = [
     size: "",
     image: "/images/ch3.jpg",
     amenities: ["Climatisation", "Éclairage d’ambiance", "Literie premium", "Salle d’eau privée", "Wi-Fi", "Petit-déjeuner inclus"],
+    taglineEn: "The finest room in the house",
+    descriptionEn: "An emerald wall, mood lighting and a large bed dressed in linen: the Deluxe is the room you book for an occasion. The best the hotel has to offer.",
+    amenitiesEn: ["Air conditioning", "Mood lighting", "Premium bedding", "Private shower room", "Wi-Fi", "Breakfast included"],
     sort: 4,
   },
 ];
@@ -73,6 +85,9 @@ export const seedTours = [
       "Plage de Fidjrossè, 40 km de sable",
     ],
     image: "/images/tourisme/amazone.jpg",
+    nameEn: "Cotonou stop",
+    summaryEn: "The economic capital in a day: its squares, its giant markets and 40 km of beach.",
+    highlightsEn: ["Amazon Square, a tribute to Benin’s women warriors", "The Heritage Wall, Africa’s longest graffiti wall: 940 m", "Dantokpa, the largest open-air market", "Missebo, the great second-hand clothes market", "Red Star Square, memory of the 1974 revolution", "Fidjrossè beach, 40 km of sand"],
     sort: 1,
   },
   {
@@ -90,6 +105,9 @@ export const seedTours = [
       "Route des Esclaves et porte du Non-Retour",
     ],
     image: "/images/tourisme/porte-non-retour.jpg",
+    nameEn: "Ouidah stop",
+    summaryEn: "The historic city, between the sacred forest, the Python Temple and the Slave Route.",
+    highlightsEn: ["Python Temple", "Kpassè Sacred Forest", "Basilica of the Immaculate Conception", "Zinsou Museum", "Portuguese fort and Ouidah History Museum", "The Slave Route and the Door of No Return"],
     sort: 2,
   },
   {
@@ -100,6 +118,9 @@ export const seedTours = [
     price: 40000,
     highlights: ["Promenade en pirogue", "Découverte de la cité lacustre", "Le marché sur l’eau"],
     image: "/images/tourisme/ganvie.jpg",
+    nameEn: "Ganvié stop",
+    summaryEn: "The “Venice of Africa”, a lake village built on stilts, explored by pirogue.",
+    highlightsEn: ["Pirogue ride", "Discovering the lake village", "The floating market"],
     sort: 3,
   },
   {
@@ -118,6 +139,9 @@ export const seedTours = [
       "Grande mosquée de Porto-Novo",
     ],
     image: "/images/tourisme/roi-toffa.jpg",
+    nameEn: "Porto-Novo stop",
+    summaryEn: "The administrative capital, its palaces, its museums and the black river of Adjarra.",
+    highlightsEn: ["Royal palace of King Toffa", "Honmè Museum", "Adjarra’s great market", "The black river of Adjarra", "Songhai Centre", "Botanical garden", "Great Mosque of Porto-Novo"],
     sort: 4,
   },
   {
@@ -128,6 +152,9 @@ export const seedTours = [
     price: 45000,
     highlights: ["Parc zoologique", "Espace de divertissement", "Sortie idéale en famille"],
     image: "/images/tourisme/agoualand.jpg",
+    nameEn: "Agoualand stop",
+    summaryEn: "A large zoo and leisure park, for a family day among many animal species.",
+    highlightsEn: ["Zoo", "Leisure area", "Perfect family outing"],
     sort: 5,
   },
 ];

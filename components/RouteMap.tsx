@@ -6,7 +6,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+import { usePathname } from "next/navigation";
 import { fcfa } from "@/lib/hotel";
+import { href, langOf } from "@/lib/i18n";
 import styles from "./RouteMap.module.css";
 
 gsap.registerPlugin(ScrollTrigger, MotionPathPlugin);
@@ -46,6 +48,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
           end: () => "+=" + window.innerHeight * stops.length * 0.9,
           scrub: 0.8,
           pin: true,
+          refreshPriority: -1,
           onUpdate(self) {
             const p = self.progress;
             let i = 0;
@@ -66,16 +69,20 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
   }, [stops]);
 
   const s = stops[active];
+  const lang = langOf(usePathname());
+  const t = lang === "en"
+    ? { map: "Stylised map of the tours leaving from the hotel", sea: "Gulf of Guinea", lake: "Lake Nokoué", legend: "Departure from the hotel in Akpakpa. Guided visit and transport included, 10% off when you combine several stops.", step: (a: number, b: number) => `Stop ${a} of ${b}`, pp: "per person", see: (r: string) => `See the ${r} stop` }
+    : { map: "Carte stylisée des circuits au départ de l’hôtel", sea: "Golfe de Guinée", lake: "Lac Nokoué", legend: "Départ de l’hôtel à Akpakpa. Visite guidée et transport compris, réduction de 10 % en combinant plusieurs étapes.", step: (a: number, b: number) => `Étape ${a} sur ${b}`, pp: "par personne", see: (r: string) => `Voir l’étape ${r}` };
 
   return (
     <div ref={root} className={styles.root}>
       <div className={`wrap ${styles.grid}`}>
         <div className={styles.mapCol}>
-          <svg viewBox="0 0 1000 600" className={styles.map} role="img" aria-label="Carte stylisée des circuits au départ de l’hôtel">
+          <svg viewBox="0 0 1000 600" className={styles.map} role="img" aria-label={t.map}>
             <path d="M0,540 C180,520 330,560 520,535 C700,512 850,548 1000,520 L1000,600 L0,600 Z" className={styles.sea} />
-            <text x="60" y="585" className={styles.seaLabel}>Golfe de Guinée</text>
+            <text x="60" y="585" className={styles.seaLabel}>{t.sea}</text>
             <ellipse cx="455" cy="205" rx="120" ry="62" className={styles.lake} />
-            <text x="380" y="130" className={styles.lakeLabel}>Lac Nokoué</text>
+            <text x="380" y="130" className={styles.lakeLabel}>{t.lake}</text>
             <path d={ROUTE} className={styles.routeGhost} />
             <path d={ROUTE} className={styles.route} data-route />
             {stops.map((st, i) => {
@@ -92,7 +99,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
             </g>
           </svg>
           <p className={styles.legend}>
-            Départ de l’hôtel à Akpakpa. Visite guidée et transport compris, réduction de 10 % en combinant plusieurs étapes.
+            {t.legend}
           </p>
         </div>
 
@@ -103,15 +110,15 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
                 <Image src={s.image} alt={s.name} fill sizes="(min-width: 900px) 34vw, 90vw" />
               </div>
               <p className={styles.count}>
-                Étape {active + 1} sur {stops.length}
+                {t.step(active + 1, stops.length)}
               </p>
               <h3 className={styles.name}>{s.region}</h3>
               <p className="muted">{s.summary}</p>
               <p className={styles.price}>
-                <span className="num">{fcfa(s.price)}</span> <span className="muted">par personne</span>
+                <span className="num">{fcfa(s.price)}</span> <span className="muted">{t.pp}</span>
               </p>
-              <Link href={`/tourisme#${s.slug}`} className="link">
-                Voir l’étape {s.region}
+              <Link href={href(lang, `/tourisme#${s.slug}`)} className="link">
+                {t.see(s.region)}
               </Link>
             </article>
           )}
@@ -126,7 +133,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
             </div>
             <h3 className={styles.name}>{st.region}</h3>
             <p className="muted">{st.summary}</p>
-            <p className={styles.price}><span className="num">{fcfa(st.price)}</span> <span className="muted">par personne</span></p>
+            <p className={styles.price}><span className="num">{fcfa(st.price)}</span> <span className="muted">{t.pp}</span></p>
           </li>
         ))}
       </ol>

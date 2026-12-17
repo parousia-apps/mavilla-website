@@ -140,30 +140,41 @@ export async function locked<T>(key: number, fn: (q: typeof exec) => Promise<T>)
 
 async function migrate() {
   const done = await exec("SELECT to_regclass('public.rate_hits') IS NOT NULL AS ok");
-  if (done.rows[0].ok) return;
+  if (!done.rows[0].ok) await createAndSeed();
+  await addEnglish();
+}
+
+async function addEnglish() {
+  const has = await exec("SELECT 1 FROM information_schema.columns WHERE table_name = 'tours' AND column_name = 'highlights_en'");
+  if (has.rows.length) return;
+  await client().begin(async (tx) => {
+    await tx.unsafe("SELECT pg_advisory_xact_lock(424243)");
+    for (const c of ["tagline_en", "description_en", "amenities_en"]) await tx.unsafe(`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS ${c} TEXT NOT NULL DEFAULT ''`);
+    for (const c of ["name_en", "summary_en", "highlights_en"]) await tx.unsafe(`ALTER TABLE tours ADD COLUMN IF NOT EXISTS ${c} TEXT NOT NULL DEFAULT ''`);
+    for (const r of seedRooms)
+      await tx.unsafe("UPDATE rooms SET tagline_en = $1, description_en = $2, amenities_en = $3 WHERE slug = $4 AND description_en = ''", [r.taglineEn, r.descriptionEn, JSON.stringify(r.amenitiesEn), r.slug]);
+    for (const r of seedTours)
+      await tx.unsafe("UPDATE tours SET name_en = $1, summary_en = $2, highlights_en = $3 WHERE slug = $4 AND summary_en = ''", [r.nameEn, r.summaryEn, JSON.stringify(r.highlightsEn), r.slug]);
+  });
+}
+
+async function createAndSeed() {
   await client().begin(async (tx) => {
     await tx.unsafe("SELECT pg_advisory_xact_lock(424242)");
     for (const s of schema) await tx.unsafe(s);
-  });
-  const { rows } = await exec("SELECT COUNT(*) AS n FROM rooms");
-  if (Number(rows[0].n) === 0) {
-    for (const r of seedRooms) {
-      await exec(
+    // les données de départ entrent dans la même transaction, pour qu'une instance parallèle ne voie jamais des tables vides
+    for (const r of seedRooms)
+      await tx.unsafe(
         `INSERT INTO rooms (slug,name,tagline,description,price,capacity,stock,size,image,amenities,sort)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (slug) DO NOTHING`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (slug) DO NOTHING`,
         [r.slug, r.name, r.tagline, r.description, r.price, r.capacity, r.stock, r.size, r.image, JSON.stringify(r.amenities), r.sort],
       );
-    }
-  }
-  const t = await exec("SELECT COUNT(*) AS n FROM tours");
-  if (Number(t.rows[0].n) === 0) {
-    for (const r of seedTours) {
-      await exec(
-        `INSERT INTO tours (slug,name,region,summary,price,highlights,image,sort) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (slug) DO NOTHING`,
+    for (const r of seedTours)
+      await tx.unsafe(
+        `INSERT INTO tours (slug,name,region,summary,price,highlights,image,sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING`,
         [r.slug, r.name, r.region, r.summary, r.price, JSON.stringify(r.highlights), r.image, r.sort],
       );
-    }
-  }
+  });
 }
 
 async function ready() {

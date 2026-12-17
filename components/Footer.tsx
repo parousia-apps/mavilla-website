@@ -1,31 +1,74 @@
 import Link from "next/link";
 import { hotel, nav, telHref } from "@/lib/hotel";
+import { href } from "@/lib/i18n";
+import { getLang } from "@/lib/lang";
 import LogoMark from "./LogoMark";
 
-export default function Footer() {
+const T = {
+  fr: {
+    bye: <>À bientôt <em>à Akpakpa</em>.</>,
+    book: "Réserver une chambre",
+    find: "Nous trouver",
+    route: "Ouvrir l’itinéraire",
+    reach: "Nous joindre",
+    hotel: "L’hôtel",
+    bookShort: "Réserver",
+    good: "Bon à savoir",
+    facts: [
+      `Arrivée dès ${hotel.checkIn}, départ avant ${hotel.checkOut}`,
+      "Petit-déjeuner offert de 7 h à 10 h",
+      "Restaurant ouvert de 7 h à 23 h",
+      "Parking et navette aéroport gratuits",
+      "Bar sur le rooftop, ascenseur",
+      `−${hotel.longStayDiscount} % dès ${hotel.longStayNights} nuits`,
+    ],
+    legal: "Mentions légales",
+  },
+  en: {
+    bye: <>See you soon <em>in Akpakpa</em>.</>,
+    book: "Book a room",
+    find: "Find us",
+    route: "Get directions",
+    reach: "Get in touch",
+    hotel: "The hotel",
+    bookShort: "Book",
+    good: "Good to know",
+    facts: [
+      "Check-in from 1 pm, check-out by noon",
+      "Free breakfast from 7 to 10 am",
+      "Restaurant open from 7 am to 11 pm",
+      "Free parking and airport shuttle",
+      "Rooftop bar, lift",
+      `${hotel.longStayDiscount}% off from ${hotel.longStayNights} nights`,
+    ],
+    legal: "Legal notice",
+  },
+};
+
+export default async function Footer() {
+  const lang = await getLang();
+  const t = T[lang];
   return (
     <footer className="footer">
       <div className="wrap">
         <div className="footer-top">
           <LogoMark title="Hôtel Mavilla" />
-          <p data-split>
-            À bientôt <em>à Akpakpa</em>.
-          </p>
-          <Link href="/reserver" className="btn btn-light" style={{ marginTop: 8 }}>
-            Réserver une chambre
+          <p data-split>{t.bye}</p>
+          <Link href={href(lang, "/reserver")} className="btn btn-light" style={{ marginTop: 8 }}>
+            {t.book}
           </Link>
         </div>
         <div className="footer-grid">
           <div>
-            <h3>Nous trouver</h3>
-            <p>{hotel.address}</p>
-            <p className="muted" style={{ marginTop: 8 }}>{hotel.addressDetail}</p>
+            <h3>{t.find}</h3>
+            <p>{lang === "en" ? hotel.address.replace("Bénin", "Benin") : hotel.address}</p>
+            <p className="muted" style={{ marginTop: 8 }}>{lang === "en" ? hotel.addressDetailEn : hotel.addressDetail}</p>
             <a className="more" href={hotel.mapsUrl} target="_blank" rel="noopener noreferrer" style={{ marginTop: 12 }}>
-              Ouvrir l’itinéraire
+              {t.route}
             </a>
           </div>
           <div>
-            <h3>Nous joindre</h3>
+            <h3>{t.reach}</h3>
             <ul>
               {hotel.phones.map((p) => (
                 <li key={p}><a href={telHref(p)}>{p}</a></li>
@@ -35,29 +78,24 @@ export default function Footer() {
             </ul>
           </div>
           <div>
-            <h3>L’hôtel</h3>
+            <h3>{t.hotel}</h3>
             <ul>
               {nav.map((n) => (
-                <li key={n.href}><Link href={n.href}>{n.label}</Link></li>
+                <li key={n.href}><Link href={href(lang, n.href)}>{n[lang]}</Link></li>
               ))}
-              <li><Link href="/reserver">Réserver</Link></li>
+              <li><Link href={href(lang, "/reserver")}>{t.bookShort}</Link></li>
             </ul>
           </div>
           <div>
-            <h3>Bon à savoir</h3>
+            <h3>{t.good}</h3>
             <ul className="muted">
-              <li>Arrivée dès {hotel.checkIn}, départ avant {hotel.checkOut}</li>
-              <li>Petit-déjeuner offert de 7 h à 10 h</li>
-              <li>Restaurant ouvert de 7 h à 23 h</li>
-              <li>Parking et navette aéroport gratuits</li>
-              <li>Bar sur le rooftop, ascenseur</li>
-              <li>−{hotel.longStayDiscount} % dès {hotel.longStayNights} nuits</li>
+              {t.facts.map((f) => <li key={f}>{f}</li>)}
             </ul>
           </div>
         </div>
         <div className="footer-base">
           <span>© {new Date().getFullYear()} {hotel.fullName}</span>
-          <Link href="/mentions-legales">Mentions légales</Link>
+          <Link href={href(lang, "/mentions-legales")}>{t.legal}</Link>
         </div>
       </div>
     </footer>

@@ -4,16 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { hotel, nav, telHref } from "@/lib/hotel";
+import { href, langOf, switchLang, toFrPath } from "@/lib/i18n";
 import LogoMark from "./LogoMark";
 
 export default function Header() {
   const pathname = usePathname();
+  const lang = langOf(pathname);
+  const frPath = toFrPath(pathname);
+  const en = lang === "en";
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const overHero = ["/", "/chambres", "/restaurant", "/salles", "/tourisme", "/contact"].includes(pathname);
+  const overHero = ["/", "/chambres", "/restaurant", "/salles", "/tourisme", "/contact"].includes(frPath);
 
   useEffect(() => setOpen(false), [pathname]);
+  const keepQuery = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.currentTarget.search = location.search;
+  };
 
   useEffect(() => {
     let last = window.scrollY;
@@ -40,31 +47,34 @@ export default function Header() {
     <>
       <header className="header" data-solid={solid || open || !overHero} data-hidden={hidden && !open}>
         <div className="wrap header-in">
-          <nav className="nav" aria-label="Navigation principale">
+          <nav className="nav" aria-label={en ? "Main navigation" : "Navigation principale"}>
             {nav.slice(0, 4).map((n) => (
-              <Link key={n.href} href={n.href} aria-current={pathname.startsWith(n.href) ? "page" : undefined}>
-                {n.label}
+              <Link key={n.href} href={href(lang, n.href)} aria-current={frPath.startsWith(n.href) ? "page" : undefined}>
+                {n[lang]}
               </Link>
             ))}
           </nav>
-          <Link href="/" className="brand" aria-label="Hôtel Mavilla, accueil">
+          <Link href={href(lang, "/")} className="brand" aria-label={en ? "Hôtel Mavilla, home" : "Hôtel Mavilla, accueil"}>
             <LogoMark title="Hôtel Mavilla" />
           </Link>
-          <nav className="nav nav-right" aria-label="Navigation secondaire">
+          <nav className="nav nav-right" aria-label={en ? "Secondary navigation" : "Navigation secondaire"}>
             {nav.slice(4).map((n) => (
-              <Link key={n.href} href={n.href} aria-current={pathname.startsWith(n.href) ? "page" : undefined}>
-                {n.label}
+              <Link key={n.href} href={href(lang, n.href)} aria-current={frPath.startsWith(n.href) ? "page" : undefined}>
+                {n[lang]}
               </Link>
             ))}
-            <Link href="/reserver" className="btn btn-light">
-              Réserver
+            <a href={switchLang(pathname)} onClick={keepQuery} className="lang-switch" hrefLang={en ? "fr" : "en"} lang={en ? "fr" : "en"} aria-label={en ? "Version française" : "English version"}>
+              {en ? "FR" : "EN"}
+            </a>
+            <Link href={href(lang, "/reserver")} className="btn btn-light">
+              {en ? "Book" : "Réserver"}
             </Link>
           </nav>
           <button
             className="burger"
             aria-expanded={open}
             aria-controls="menu"
-            aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-label={open ? (en ? "Close menu" : "Fermer le menu") : en ? "Open menu" : "Ouvrir le menu"}
             onClick={() => setOpen((o) => !o)}
           >
             <span />
@@ -72,18 +82,21 @@ export default function Header() {
         </div>
       </header>
       <div id="menu" className="menu" data-open={open} aria-hidden={!open}>
-        <nav aria-label="Menu mobile">
-          <Link className="big" href="/" tabIndex={open ? 0 : -1}>Accueil</Link>
+        <nav aria-label={en ? "Mobile menu" : "Menu mobile"}>
+          <Link className="big" href={href(lang, "/")} tabIndex={open ? 0 : -1}>{en ? "Home" : "Accueil"}</Link>
           {nav.map((n) => (
-            <Link key={n.href} className="big" href={n.href} tabIndex={open ? 0 : -1}>
-              {n.label}
+            <Link key={n.href} className="big" href={href(lang, n.href)} tabIndex={open ? 0 : -1}>
+              {n[lang]}
             </Link>
           ))}
         </nav>
         <div className="menu-foot">
-          <Link href="/reserver" className="btn btn-light" style={{ justifySelf: "start" }} tabIndex={open ? 0 : -1}>
-            Réserver une chambre
+          <Link href={href(lang, "/reserver")} className="btn btn-light" style={{ justifySelf: "start" }} tabIndex={open ? 0 : -1}>
+            {en ? "Book a room" : "Réserver une chambre"}
           </Link>
+          <a href={switchLang(pathname)} onClick={keepQuery} hrefLang={en ? "fr" : "en"} lang={en ? "fr" : "en"} tabIndex={open ? 0 : -1}>
+            {en ? "Version française" : "English version"}
+          </a>
           <a href={telHref(hotel.phones[0])} tabIndex={open ? 0 : -1}>{hotel.phones[0]}</a>
           <a href={`mailto:${hotel.email}`} tabIndex={open ? 0 : -1}>{hotel.email}</a>
         </div>
