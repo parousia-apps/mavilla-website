@@ -37,7 +37,7 @@ export const scenes: Scene[] = [
     h: 1020,
     hotspots: [
       { x: 49, y: 73, title: "Le losange Mavilla", text: "Le logo de la maison, incrusté dans le marbre du comptoir." },
-      { x: 30, y: 58, title: "Le comptoir", text: "Réservations, circuits, navette aéroport : tout se règle ici, sur place." },
+      { x: 30, y: 58, title: "Le comptoir", text: "Réservations, circuits, navette aéroport gratuite : tout se règle ici, sur place." },
       { x: 89, y: 57, title: "Au frais", text: "Le hall est climatisé, comme tout l’hôtel." },
     ],
     cta: { href: "/tourisme", label: "Réserver un circuit à la réception" },

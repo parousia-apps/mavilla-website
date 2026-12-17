@@ -229,6 +229,9 @@ p { margin: 0; text-wrap: pretty; }
 /* sticky whatsapp */
 .wa { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--white); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(34, 9, 13, .3); transition: transform .3s var(--ease), background-color .3s; }
 .wa:hover { transform: scale(1.06); background: var(--accent); }
+.wa[data-hidden] { opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none; }
+.wa { transition: transform .3s var(--ease), background-color .3s, opacity .3s; }
+@media (prefers-reduced-motion: reduce) { .wa, .wa[data-hidden] { transition: opacity .2s; transform: none; } }
 
 /* status chips (admin + confirmations) */
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 500; padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid currentColor; white-space: nowrap; }

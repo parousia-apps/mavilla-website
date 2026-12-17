@@ -47,8 +47,9 @@ export default function Footer() {
             <h3>Bon à savoir</h3>
             <ul className="muted">
               <li>Arrivée dès {hotel.checkIn}, départ avant {hotel.checkOut}</li>
-              <li>Petit-déjeuner inclus</li>
-              <li>Parking gratuit</li>
+              <li>Petit-déjeuner offert de 7 h à 10 h</li>
+              <li>Restaurant ouvert de 7 h à 23 h</li>
+              <li>Parking et navette aéroport gratuits</li>
               <li>Bar sur le rooftop, ascenseur</li>
               <li>−{hotel.longStayDiscount} % dès {hotel.longStayNights} nuits</li>
             </ul>

@@ -52,7 +52,7 @@ export default async function Home() {
             </p>
             <p className="muted" data-reveal>
               Quatre étages desservis par ascenseur, un restaurant climatisé, deux salles de réception et, tout en haut, un bar sur le rooftop.
-              Le petit-déjeuner est compris, le parking est gratuit.
+              Le petit-déjeuner est compris, le parking et la navette aéroport sont gratuits.
             </p>
             <Link href="/visite" className="more" data-reveal>
               Entrer dans l’hôtel <span className="arrow" aria-hidden="true">→</span>
@@ -90,7 +90,7 @@ export default async function Home() {
                 Nos chambres, <em>à votre rythme</em>
               </h2>
               <p className="lede muted" data-reveal>
-                Toutes accueillent jusqu’à trois personnes, toutes sont climatisées, et le petit-déjeuner est servi chaque matin de 6 h 30 à 10 h.
+                Toutes accueillent jusqu’à trois personnes, toutes sont climatisées, et le petit-déjeuner est offert chaque matin de 7 h à 10 h.
                 À partir de <span className="num">{fcfa(from)}</span> la nuit.
               </p>
               <Link href="/chambres" className="more" data-reveal>

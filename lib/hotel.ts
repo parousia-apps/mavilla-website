@@ -11,7 +11,7 @@ export const hotel = {
   email: "hotelmavilla@yahoo.com",
   checkIn: "13 h",
   checkOut: "12 h",
-  breakfast: "6 h 30 – 10 h",
+  breakfast: "7 h – 10 h",
   longStayNights: 15,
   longStayDiscount: 10,
   packageDiscount: 10,

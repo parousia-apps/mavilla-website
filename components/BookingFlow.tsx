@@ -122,7 +122,7 @@ export default function BookingFlow({ checkIn, checkOut, guests, preselect, toda
               </div>
               <label className="check">
                 <input type="checkbox" name="airport_pickup" defaultChecked={v.airport_pickup === "on"} />
-                <span>Je souhaite une navette depuis l’aéroport de Cotonou (tarif communiqué par l’hôtel)</span>
+                <span>Je souhaite la navette gratuite depuis l’aéroport de Cotonou</span>
               </label>
               <Field as="textarea" name="notes" label="Une demande particulière ?" defaultValue={v.notes} />
             </div>

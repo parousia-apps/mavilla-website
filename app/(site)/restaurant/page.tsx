@@ -20,7 +20,7 @@ export default function Restaurant() {
         image="/images/restaurant-5.jpg"
         alt="Salle du restaurant aux colonnes en mosaïque"
         title={<>À table, <em>à la béninoise</em></>}
-        lede="Une salle lumineuse et climatisée, des tables rondes nappées pour deux et de grandes tables pour les groupes. Cuisine béninoise, africaine et européenne préparée sur place."
+        lede="Une salle lumineuse et climatisée, des tables rondes nappées pour deux et de grandes tables pour les groupes. Cuisine béninoise, africaine et européenne préparée sur place. Ouvert de 7 h à 23 h, petit-déjeuner offert de 7 h à 10 h."
       />
 
       <section className="paper section">
