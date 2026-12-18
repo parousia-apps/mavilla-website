@@ -161,6 +161,17 @@ p { margin: 0; text-wrap: pretty; }
   .burger { display: inline-flex; }
   .brand { justify-items: start; }
   .brand svg, .header[data-solid="true"] .brand svg { width: 60px; height: 60px; }
+  .burger { border-width: 1.5px; }
+  .burger span, .burger span::before, .burger span::after { height: 2px; }
+}
+@media (min-width: 641px) and (max-width: 1080px) {
+  .header-in, .header[data-solid="true"] .header-in { height: 104px; }
+  .brand svg, .header[data-solid="true"] .brand svg { width: 84px; height: 84px; }
+  .burger { width: 64px; height: 64px; }
+  .burger span, .burger span::before, .burger span::after { width: 28px; }
+  .burger span::before { top: -9px; } .burger span::after { top: 9px; }
+  .burger[aria-expanded="true"] span::before { transform: translateY(9px) rotate(45deg); }
+  .burger[aria-expanded="true"] span::after { transform: translateY(-9px) rotate(-45deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu { transition: none; }
