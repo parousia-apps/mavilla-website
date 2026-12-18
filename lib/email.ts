@@ -16,7 +16,7 @@ export type Value = string | { text: string; href: string };
 export type Row = [label: string, value: Value | undefined | null | false];
 export type Button = { label: string; href: string; primary?: boolean };
 
-type Email = {
+export type Email = {
   lang: "fr" | "en";
   preheader: string;
   title: string;
@@ -56,8 +56,17 @@ function button(b: Button) {
   return `<td style="padding:0 8px 12px 0;"><a href="${esc(b.href)}" style="display:inline-block;background:${bg};color:${fg};border:2px solid ${border};font-family:${SANS};font-size:15px;font-weight:600;line-height:20px;text-decoration:none;padding:13px 22px;border-radius:2px;">${esc(b.label)}</a></td>`;
 }
 
-export function emailHtml(e: Email) {
+const p = (t: string) => `<p style="margin:0 0 16px;font-family:${SANS};font-size:16px;line-height:26px;color:${TEXT};">${nl2br(t)}</p>`;
+
+function band(e: Email, id?: string) {
   const en = e.lang === "en";
+  return `<tr><td lang="${e.lang}"${id ? ` id="${id}"` : ""} style="padding:36px 32px 32px;background:${INK};">
+        <h1 style="margin:0;font-family:${SERIF};font-weight:400;font-size:32px;line-height:38px;color:#ffffff;">${esc(e.title)}</h1>
+        ${e.reference ? `<p style="margin:14px 0 0;font-family:${SANS};font-size:15px;line-height:22px;color:${PINK};">${en ? "Reference" : "Référence"} <strong style="color:#ffffff;letter-spacing:1px;">${esc(e.reference)}</strong></p>` : ""}
+      </td></tr>`;
+}
+
+function body(e: Email) {
   const rows = (e.rows || []).filter((r): r is [string, Value] => !!r[1]);
   const table = rows.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 0;">
@@ -86,7 +95,28 @@ export function emailHtml(e: Email) {
   const buttons = e.buttons?.length
     ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:32px 0 0;"><tr>${e.buttons.map(button).join("")}</tr></table>`
     : "";
-  const p = (t: string) => `<p style="margin:0 0 16px;font-family:${SANS};font-size:16px;line-height:26px;color:${TEXT};">${nl2br(t)}</p>`;
+  return `<tr><td lang="${e.lang}" style="padding:32px;">
+        ${e.greeting ? p(e.greeting) : ""}
+        ${(e.paragraphs || []).map(p).join("")}
+        ${quote}
+        ${table}
+        ${total}
+        ${buttons}
+        ${(e.closing || []).map((t) => `<p style="margin:24px 0 0;font-family:${SANS};font-size:15px;line-height:24px;color:${MUTED};">${nl2br(t)}</p>`).join("")}
+      </td></tr>`;
+}
+
+export function emailHtml(e: Email, alt?: Email) {
+  const en = e.lang === "en";
+  const jump = alt
+    ? `<tr><td align="center" style="padding:0 24px 16px;background:#ffffff;font-family:${SANS};font-size:14px;line-height:20px;"><a href="#${alt.lang}" style="color:${ACCENT};text-decoration:underline;">${alt.lang === "en" ? "English version below ↓" : "Version française plus bas ↓"}</a></td></tr>`
+    : "";
+  const second = alt
+    ? `<tr><td style="padding:0 32px;"><div style="border-top:2px solid ${LINE};font-size:0;line-height:0;">&nbsp;</div></td></tr>
+      ${band(alt, alt.lang)}
+      ${body(alt)}`
+    : "";
+  const detail = alt ? `${esc(hotel.addressDetail)}<br>${esc(hotel.addressDetailEn)}` : esc(en ? hotel.addressDetailEn : hotel.addressDetail);
 
   return `<!DOCTYPE html>
 <html lang="${e.lang}">
@@ -104,22 +134,13 @@ export function emailHtml(e: Email) {
       <tr><td align="center" style="padding:28px 24px 20px;background:#ffffff;border-top:6px solid ${ACCENT};">
         <a href="${SITE}${en ? "/en" : ""}"><img src="${SITE}/images/logo-mavilla.png" width="96" height="96" alt="Hôtel Mavilla Tourisme" style="display:block;width:96px;height:96px;border:0;"></a>
       </td></tr>
-      <tr><td style="padding:36px 32px 32px;background:${INK};">
-        <h1 style="margin:0;font-family:${SERIF};font-weight:400;font-size:32px;line-height:38px;color:#ffffff;">${esc(e.title)}</h1>
-        ${e.reference ? `<p style="margin:14px 0 0;font-family:${SANS};font-size:15px;line-height:22px;color:${PINK};">${en ? "Reference" : "Référence"} <strong style="color:#ffffff;letter-spacing:1px;">${esc(e.reference)}</strong></p>` : ""}
-      </td></tr>
-      <tr><td style="padding:32px;">
-        ${e.greeting ? p(e.greeting) : ""}
-        ${(e.paragraphs || []).map(p).join("")}
-        ${quote}
-        ${table}
-        ${total}
-        ${buttons}
-        ${(e.closing || []).map((t) => `<p style="margin:24px 0 0;font-family:${SANS};font-size:15px;line-height:24px;color:${MUTED};">${nl2br(t)}</p>`).join("")}
-      </td></tr>
+      ${jump}
+      ${band(e)}
+      ${body(e)}
+      ${second}
       <tr><td style="padding:28px 32px;background:${INK_2};">
         <p style="margin:0 0 6px;font-family:${SERIF};font-size:20px;line-height:26px;color:#ffffff;">${esc(hotel.fullName)}</p>
-        <p style="margin:0 0 12px;font-family:${SANS};font-size:14px;line-height:22px;color:#dcc3c6;">${esc(hotel.address)}<br>${esc(en ? hotel.addressDetailEn : hotel.addressDetail)}</p>
+        <p style="margin:0 0 12px;font-family:${SANS};font-size:14px;line-height:22px;color:#dcc3c6;">${esc(hotel.address)}<br>${detail}</p>
         <p style="margin:0;font-family:${SANS};font-size:14px;line-height:24px;color:#dcc3c6;">
           ${hotel.phones.map((ph) => link(ph, telHref(ph), "#ffffff")).join(" · ")}<br>
           ${link("WhatsApp", `https://wa.me/${hotel.whatsapp}`, "#ffffff")} · ${link(hotel.email, `mailto:${hotel.email}`, "#ffffff")}<br>
@@ -132,5 +153,8 @@ export function emailHtml(e: Email) {
 </body>
 </html>`;
 }
+
+export const bilingual = (first: "fr" | "en", make: (l: "fr" | "en") => Email) =>
+  emailHtml(make(first), make(first === "en" ? "fr" : "en"));
 
 export const site = SITE;

@@ -1,4 +1,4 @@
-import { emailHtml, mailto, site, tel, whatsappHref, type Button, type Row } from "@/lib/email";
+import { bilingual, emailHtml, mailto, site, tel, whatsappHref, type Button, type Email, type Row } from "@/lib/email";
 import { fcfa, hotel } from "@/lib/hotel";
 import { notifyHotel, sendMail } from "@/lib/mail";
 import { longDate } from "@/lib/pricing";
@@ -107,40 +107,46 @@ function practical(ev: Event, it: Item, l: Lang): Row[] {
 
 export async function sendStatusMails(ev: Event, it: Item, note: string) {
   let sent = false;
-  const l = it.lang;
-  const c = copyOf(ev, it.kind, l);
-  const kindLabel = it.kind === "room" ? (l === "en" ? "booking" : "réservation") : l === "en" ? "tour" : "circuit";
-  const buttons: Button[] =
+  const first = it.lang;
+  const buttonsOf = (l: Lang): Button[] =>
     ev === "completed"
       ? [{ label: l === "en" ? "Leave a review on Google" : "Laisser un avis sur Google", href: hotel.mapsUrl, primary: true }, { label: l === "en" ? "Book again" : "Réserver à nouveau", href: `${site}${l === "en" ? "/en" : ""}${it.kind === "room" ? "/reserver" : "/tourisme"}` }]
       : ev === "refused"
         ? [{ label: l === "en" ? "Message us on WhatsApp" : "Nous écrire sur WhatsApp", href: `https://wa.me/${hotel.whatsapp}`, primary: true }, { label: l === "en" ? "See other dates" : "Voir d’autres dates", href: `${site}${l === "en" ? "/en" : ""}${it.kind === "room" ? "/reserver" : "/tourisme"}` }]
         : [{ label: l === "en" ? "Message us on WhatsApp" : "Nous écrire sur WhatsApp", href: `https://wa.me/${hotel.whatsapp}`, primary: true }, ...(ev === "confirmed" ? [{ label: l === "en" ? "Directions" : "Itinéraire", href: hotel.mapsUrl }] : [])];
-
-  if (hasEmail(it.email)) {
-    const greeting = l === "en" ? `Hello ${it.name},` : `Bonjour ${it.name},`;
-    const sign = l === "en" ? "The Hôtel Mavilla team" : "L’équipe de l’Hôtel Mavilla";
-    const text = [greeting, "", c.text, note, "", `${l === "en" ? "Reference" : "Référence"} : ${it.ref}`, ...it.rows[l].map(([a, b]) => `${a} : ${typeof b === "string" ? b : ""}`), "", sign, `${hotel.phones.join(" · ")} · WhatsApp https://wa.me/${hotel.whatsapp}`]
+  const greetingOf = (l: Lang) => (l === "en" ? `Hello ${it.name},` : `Bonjour ${it.name},`);
+  const signOf = (l: Lang) => (l === "en" ? "The Hôtel Mavilla team" : "L’équipe de l’Hôtel Mavilla");
+  const noteIn = (l: Lang) => (ev === "message" && l !== first ? "" : note);
+  const textOf = (l: Lang) =>
+    [greetingOf(l), "", copyOf(ev, it.kind, l).text, noteIn(l), "", `${l === "en" ? "Reference" : "Référence"} : ${it.ref}`, ...it.rows[l].map(([a, b]) => `${a} : ${typeof b === "string" ? b : ""}`), "", signOf(l), `${hotel.phones.join(" · ")} · WhatsApp https://wa.me/${hotel.whatsapp}`]
       .filter((x, i, a) => x !== "" || a[i - 1] !== "")
       .join("\n");
+  const mailOf = (l: Lang): Email => {
+    const c = copyOf(ev, it.kind, l);
+    const kindLabel = it.kind === "room" ? (l === "en" ? "booking" : "réservation") : l === "en" ? "tour" : "circuit";
+    return {
+      lang: l,
+      preheader: note || c.text,
+      title: c.title,
+      reference: it.ref,
+      greeting: greetingOf(l),
+      paragraphs: c.text ? [c.text] : [],
+      quote: noteIn(l) ? { label: l === "en" ? "A word from the reception" : "Un mot de la réception", text: note } : undefined,
+      rows: [...it.rows[l], ...practical(ev, it, l)],
+      total: ev === "confirmed" ? [l === "en" ? `Total for your ${kindLabel}` : `Total de votre ${kindLabel}`, fcfa(it.total)] : undefined,
+      buttons: buttonsOf(l),
+      closing: [signOf(l)],
+    };
+  };
+
+  if (hasEmail(it.email)) {
+    const other: Lang = first === "en" ? "fr" : "en";
     sent = await sendMail({
       to: it.email,
       replyTo: hotel.email,
-      subject: `${c.subject} · ${it.ref}`,
-      text,
-      html: emailHtml({
-        lang: l,
-        preheader: note || c.text,
-        title: c.title,
-        reference: it.ref,
-        greeting,
-        paragraphs: c.text ? [c.text] : [],
-        quote: note ? { label: l === "en" ? "A word from the reception" : "Un mot de la réception", text: note } : undefined,
-        rows: [...it.rows[l], ...practical(ev, it, l)],
-        total: ev === "confirmed" ? [l === "en" ? `Total for your ${kindLabel}` : `Total de votre ${kindLabel}`, fcfa(it.total)] : undefined,
-        buttons,
-        closing: [sign],
-      }),
+      subject: `${copyOf(ev, it.kind, first).subject} · ${copyOf(ev, it.kind, other).subject} · ${it.ref}`,
+      text: `${textOf(first)}\n\n----- ${first === "en" ? "Version française" : "English version"} -----\n\n${textOf(other)}`,
+      html: bilingual(first, mailOf),
     });
   }
 

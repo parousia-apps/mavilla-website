@@ -1,13 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { locked, run } from "@/lib/db";
 import { availability, getTours, roomFree, roomFreeArgs, type Room } from "@/lib/data";
 import { isISODate, makeRef, nightsBetween, roomQuote, todayISO, tourQuote, frDate, longDate } from "@/lib/pricing";
 import { fcfa, hotel } from "@/lib/hotel";
 import { notifyHotel, sendMail } from "@/lib/mail";
-import { emailHtml, mailto, site, tel, whatsappHref, type Button } from "@/lib/email";
+import { bilingual, emailHtml, mailto, site, tel, whatsappHref, type Button, type Email } from "@/lib/email";
 import { isHuman, tooMany } from "@/lib/guard";
 import { refToken } from "@/lib/auth";
 import { href, type Lang } from "@/lib/i18n";
@@ -111,7 +112,7 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
     `Du ${frDate(d.check_in)} au ${frDate(d.check_out)} (${nights} nuit${nights > 1 ? "s" : ""}), ${d.guests} personne${d.guests > 1 ? "s" : ""}`,
     `Total estimé : ${fcfa(q.total)}${q.discount ? ` (remise de ${fcfa(q.discount)} incluse)` : ""}, petit-déjeuner compris`,
   ].join("\n");
-  await notifyHotel(
+  after(() => notifyHotel(
     `Nouvelle réservation ${ref} · ${room.name}`,
     `${summary}${en ? "\nClient anglophone" : ""}\n\nClient : ${d.name}\n${d.email}\n${d.phone}\n${d.country}\nHeure d’arrivée : ${d.arrival_time || "non précisée"}\nNavette aéroport : ${d.airport_pickup ? "oui" : "non"}\n\n${d.notes}`,
     d.email,
@@ -140,20 +141,23 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
         ...(whatsappHref(d.phone) ? [{ label: "Écrire au client sur WhatsApp", href: whatsappHref(d.phone) }] : []),
       ] as Button[],
     }),
-  );
-  const guestBookingHtml = (l: Lang) =>
-    emailHtml({
+  ).catch((err) => console.error("[mail] copie hôtel", err?.code ?? err)));
+  const guestBooking = (l: Lang): Email => ({
       lang: l,
       preheader: l === "en" ? `${room.name}, ${longDate(d.check_in, "en")} to ${longDate(d.check_out, "en")}` : `${room.name}, du ${longDate(d.check_in, "fr")} au ${longDate(d.check_out, "fr")}`,
-      title: l === "en" ? "We have received your booking request" : "Nous avons bien reçu votre demande",
+      title: l === "en" ? "Booking request received, awaiting confirmation" : "Demande reçue, en attente de confirmation",
       reference: ref,
       greeting: l === "en" ? `Hello ${d.name},` : `Bonjour ${d.name},`,
       paragraphs: [
         l === "en"
-          ? "Thank you for choosing Hôtel Mavilla. Here is the summary of your request. The reception will confirm your room by phone or email very soon."
-          : "Merci d’avoir choisi l’Hôtel Mavilla. Voici le récapitulatif de votre demande. La réception vous confirme la chambre très vite, par téléphone ou par e-mail.",
+          ? "Thank you for choosing Hôtel Mavilla. Your booking is not confirmed yet: the front desk is checking availability."
+          : "Merci d’avoir choisi l’Hôtel Mavilla. Votre réservation n’est pas encore confirmée : la réception vérifie la disponibilité.",
+        l === "en"
+          ? "You will receive a second email very soon telling you whether your room is confirmed or not. No need to do anything in the meantime."
+          : "Vous recevrez très vite un second e-mail qui vous dira si votre chambre est confirmée ou non. Vous n’avez rien à faire d’ici là.",
       ],
       rows: [
+        [l === "en" ? "Status" : "Statut", l === "en" ? "Awaiting confirmation" : "En attente de confirmation"],
         [l === "en" ? "Room" : "Chambre", room.name],
         [l === "en" ? "Check-in" : "Arrivée", `${longDate(d.check_in, l)}, ${l === "en" ? "from" : "dès"} ${l === "en" ? hotel.checkIn.replace(" h", ":00") : hotel.checkIn}`],
         [l === "en" ? "Check-out" : "Départ", `${longDate(d.check_out, l)}, ${l === "en" ? "by" : "avant"} ${l === "en" ? hotel.checkOut.replace(" h", ":00") : hotel.checkOut}`],
@@ -172,21 +176,16 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
       ],
       closing: [l === "en" ? "No online payment: you pay at the hotel on arrival.\nSee you soon in Cotonou," : "Aucun paiement en ligne : vous réglez sur place, à l’arrivée.\nÀ très bientôt à Cotonou,", "L’équipe de l’Hôtel Mavilla"],
     });
-  await sendMail(
-    en
-      ? {
-          to: d.email,
-          subject: `Your booking request ${ref} · Hôtel Mavilla`,
-          text: `Hello ${d.name},\n\nWe have received your request:\n\nReference: ${ref}\nRoom: ${room.name}\nFrom ${d.check_in} to ${d.check_out} (${nights} night${nights > 1 ? "s" : ""}), ${d.guests} guest${d.guests > 1 ? "s" : ""}\nEstimated total: ${fcfa(q.total)}, breakfast included\n\nThe hotel will confirm your room by phone or email. Payment is made at the hotel.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
-          html: guestBookingHtml("en"),
-        }
-      : {
-          to: d.email,
-          subject: `Votre demande de réservation ${ref} · Hôtel Mavilla`,
-          text: `Bonjour ${d.name},\n\nNous avons bien reçu votre demande :\n\n${summary}\n\nL’hôtel vous confirme la chambre par téléphone ou par e-mail. Le règlement se fait sur place.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
-          html: guestBookingHtml("fr"),
-        },
-  );
+  const textFr = `Bonjour ${d.name},\n\nNous avons bien reçu votre demande :\n\n${summary}\n\nVotre réservation n’est pas encore confirmée. Vous recevrez un second e-mail qui vous dira si votre chambre est confirmée ou non. Le règlement se fait sur place.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`;
+  const textEn = `Hello ${d.name},\n\nWe have received your request:\n\nReference: ${ref}\nRoom: ${room.name}\nFrom ${d.check_in} to ${d.check_out} (${nights} night${nights > 1 ? "s" : ""}), ${d.guests} guest${d.guests > 1 ? "s" : ""}\nEstimated total: ${fcfa(q.total)}, breakfast included\n\nYour booking is not confirmed yet. You will receive a second email telling you whether your room is confirmed or not. Payment is made at the hotel.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`;
+  await sendMail({
+    to: d.email,
+    subject: en
+      ? `Booking request ${ref} received, awaiting confirmation · Demande reçue, en attente de confirmation`
+      : `Demande ${ref} reçue, en attente de confirmation · Booking request received, awaiting confirmation`,
+    text: en ? `${textEn}\n\n----- Version française -----\n\n${textFr}` : `${textFr}\n\n----- English version -----\n\n${textEn}`,
+    html: bilingual(lang, guestBooking),
+  });
 
   redirect(href(lang, `/reserver/confirmation/${ref}?t=${refToken(ref)}`));
 }
@@ -226,7 +225,7 @@ export async function bookTour(_: FormState, fd: FormData): Promise<FormState> {
   );
   const summary = `Référence : ${ref}\nÉtapes : ${chosen.map((t) => t.region).join(", ")}\nDate : ${frDate(d.date)}\nPersonnes : ${d.people}\nTotal indicatif : ${fcfa(q.total)}`;
   const stops = chosen.map((t) => t.region).join(", ");
-  await notifyHotel(
+  after(() => notifyHotel(
     `Circuit ${ref} · ${stops}`,
     `${summary}\n\n${d.name}\n${d.email}\n${d.phone}\nLangue : ${d.language}\n\n${d.notes}`,
     d.email,
@@ -252,20 +251,23 @@ export async function bookTour(_: FormState, fd: FormData): Promise<FormState> {
         ...(whatsappHref(d.phone) ? [{ label: "Écrire au client sur WhatsApp", href: whatsappHref(d.phone) }] : []),
       ] as Button[],
     }),
-  );
-  const guestTourHtml = (l: Lang) =>
-    emailHtml({
+  ).catch((err) => console.error("[mail] copie hôtel", err?.code ?? err)));
+  const guestTour = (l: Lang): Email => ({
       lang: l,
       preheader: l === "en" ? `${stops}, ${longDate(d.date, "en")}` : `${stops}, le ${longDate(d.date, "fr")}`,
-      title: l === "en" ? "Your tour request is on its way" : "Votre demande de circuit est bien partie",
+      title: l === "en" ? "Tour request received, awaiting confirmation" : "Demande de circuit reçue, en attente de confirmation",
       reference: ref,
       greeting: l === "en" ? `Hello ${d.name},` : `Bonjour ${d.name},`,
       paragraphs: [
         l === "en"
-          ? "Thank you for your tour request. Our team will contact you to set the departure time and confirm the price."
-          : "Merci pour votre demande. Notre équipe vous recontacte pour fixer l’heure de départ et confirmer le tarif.",
+          ? "Thank you for your tour request. It is not confirmed yet: our team is checking the guide and transport for that day."
+          : "Merci pour votre demande. Elle n’est pas encore confirmée : notre équipe vérifie la disponibilité du guide et du transport ce jour-là.",
+        l === "en"
+          ? "You will receive a second email telling you whether your tour is confirmed or not, with the departure time."
+          : "Vous recevrez un second e-mail qui vous dira si votre circuit est confirmé ou non, avec l’heure de départ.",
       ],
       rows: [
+        [l === "en" ? "Status" : "Statut", l === "en" ? "Awaiting confirmation" : "En attente de confirmation"],
         [l === "en" ? "Stops" : "Étapes", stops],
         ["Date", longDate(d.date, l)],
         [l === "en" ? "Guests" : "Personnes", String(d.people)],
@@ -274,16 +276,15 @@ export async function bookTour(_: FormState, fd: FormData): Promise<FormState> {
       buttons: [{ label: l === "en" ? "Message us on WhatsApp" : "Nous écrire sur WhatsApp", href: `https://wa.me/${hotel.whatsapp}`, primary: true }],
       closing: [l === "en" ? "See you soon," : "À très bientôt,", "Hôtel Mavilla Tourisme"],
     });
-  await sendMail(lang === "en" ? {
+  const textFr = `Bonjour ${d.name},\n\nMerci pour votre demande de circuit :\n\n${summary}\n\nVotre circuit n’est pas encore confirmé. Vous recevrez un second e-mail qui vous dira s’il est confirmé ou non, avec l’heure de départ.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`;
+  const textEn = `Hello ${d.name},\n\nThank you for your tour request:\n\nReference: ${ref}\nStops: ${chosen.map((t) => t.region).join(", ")}\nDate: ${d.date}\nGuests: ${d.people}\nIndicative total: ${fcfa(q.total)}\n\nYour tour is not confirmed yet. You will receive a second email telling you whether it is confirmed or not, with the departure time.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`;
+  await sendMail({
     to: d.email,
-    subject: `Your tour ${ref} · Hôtel Mavilla`,
-    text: `Hello ${d.name},\n\nThank you for your tour request:\n\nReference: ${ref}\nStops: ${chosen.map((t) => t.region).join(", ")}\nDate: ${d.date}\nGuests: ${d.people}\nIndicative total: ${fcfa(q.total)}\n\nOur team will contact you to set the departure time and confirm the price.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`,
-    html: guestTourHtml("en"),
-  } : {
-    to: d.email,
-    subject: `Votre circuit ${ref} · Hôtel Mavilla`,
-    text: `Bonjour ${d.name},\n\nMerci pour votre demande de circuit :\n\n${summary}\n\nNotre équipe vous recontacte pour fixer l’heure de départ et confirmer le tarif.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`,
-    html: guestTourHtml("fr"),
+    subject: lang === "en"
+      ? `Tour request ${ref} received, awaiting confirmation · Demande de circuit reçue, en attente de confirmation`
+      : `Circuit ${ref} reçu, en attente de confirmation · Tour request received, awaiting confirmation`,
+    text: lang === "en" ? `${textEn}\n\n----- Version française -----\n\n${textFr}` : `${textFr}\n\n----- English version -----\n\n${textEn}`,
+    html: bilingual(lang, guestTour),
   });
   return { ok: true, values: { ref, total: String(q.total) } };
 }

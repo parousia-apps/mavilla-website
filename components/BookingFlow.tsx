@@ -23,9 +23,15 @@ const TR = {
     choose: "Choisissez votre chambre",
     forNights: (n: number) => ` pour ${n} nuit${n > 1 ? "s" : ""}`,
     full: "Complet à ces dates", max: (c: number) => `${c} personnes max.`, few: (l: number) => `Plus que ${l} chambre${l > 1 ? "s" : ""}`, free: "Disponible",
-    details: "Vos coordonnées", name: "Nom et prénom", email: "E-mail", phone: "Téléphone ou WhatsApp", phoneHint: "Avec l’indicatif, par exemple +229",
-    country: "Pays de résidence", time: "Heure d’arrivée prévue", timeHint: `Les chambres sont prêtes dès ${hotel.checkIn}`,
-    shuttle: "Je souhaite la navette gratuite depuis l’aéroport de Cotonou", notes: "Une demande particulière ?",
+    details: "Vos coordonnées", lede: "Trois petites étapes, et la réception vous confirme la chambre par e-mail ou WhatsApp.",
+    who: "Qui réserve ?", arrival: "Votre arrivée", more: "Un mot pour nous",
+    name: "Nom et prénom", namePh: "Comme sur votre pièce d’identité",
+    email: "E-mail", emailHint: "Votre confirmation arrivera ici",
+    phone: "Téléphone ou WhatsApp", phoneHint: "Avec l’indicatif, par exemple +229", phonePh: "+229 01 00 00 00 00",
+    country: "Pays de résidence", countryPh: "Bénin, France, Nigeria…", time: "Heure d’arrivée prévue", timeHint: `Les chambres sont prêtes dès ${hotel.checkIn}`,
+    shuttle: "Navette aéroport offerte", shuttleText: "Nous venons vous chercher à l’aéroport de Cotonou, sans frais.",
+    shuttleOn: "C’est noté. Indiquez votre numéro de vol juste en dessous.",
+    notes: "Une demande particulière ?", notesPh: "Numéro de vol, arrivée tardive, allergie, occasion spéciale…",
     recap: "Récapitulatif", alt: (n: string) => `Chambre ${n}`, discount: "Remise long séjour", breakfast: "Petit-déjeuner", included: "Inclus",
     sending: "Envoi en cours…", send: "Envoyer ma réservation", hint: "Aucun paiement en ligne. Vous réglez sur place, à l’arrivée.",
   },
@@ -37,9 +43,15 @@ const TR = {
     choose: "Choose your room",
     forNights: (n: number) => ` for ${n} night${n > 1 ? "s" : ""}`,
     full: "Fully booked on these dates", max: (c: number) => `${c} guests max.`, few: (l: number) => `Only ${l} room${l > 1 ? "s" : ""} left`, free: "Available",
-    details: "Your details", name: "Full name", email: "Email", phone: "Phone or WhatsApp", phoneHint: "With the country code, for example +229",
-    country: "Country of residence", time: "Expected arrival time", timeHint: `Rooms are ready from ${hotel.checkIn.replace(" h", ":00")}`,
-    shuttle: "I would like the free shuttle from Cotonou airport", notes: "Any special request?",
+    details: "Your details", lede: "Three short steps, and the front desk confirms your room by email or WhatsApp.",
+    who: "Who is booking?", arrival: "Your arrival", more: "Anything else?",
+    name: "Full name", namePh: "As on your ID",
+    email: "Email", emailHint: "Your confirmation will be sent here",
+    phone: "Phone or WhatsApp", phoneHint: "With the country code, for example +229", phonePh: "+229 01 00 00 00 00",
+    country: "Country of residence", countryPh: "Benin, France, Nigeria…", time: "Expected arrival time", timeHint: `Rooms are ready from ${hotel.checkIn.replace(" h", ":00")}`,
+    shuttle: "Free airport shuttle", shuttleText: "We pick you up at Cotonou airport, at no cost.",
+    shuttleOn: "Noted. Add your flight number just below.",
+    notes: "Any special request?", notesPh: "Flight number, late arrival, allergy, special occasion…",
     recap: "Summary", alt: (n: string) => `${n} room`, discount: "Long-stay discount", breakfast: "Breakfast", included: "Included",
     sending: "Sending…", send: "Send my booking", hint: "No online payment. You pay at the hotel on arrival.",
   },
@@ -55,10 +67,21 @@ export default function BookingFlow({ checkIn, checkOut, guests, preselect, toda
   const [roomId, setRoomId] = useState<number | null>(initial);
   const [state, action, pending] = useActionState<FormState, FormData>(bookRoom, {});
   const formRef = useRef<HTMLDivElement>(null);
+  const [shuttle, setShuttle] = useState(false);
+  const shuttleRef = useRef<HTMLInputElement>(null);
   const room = rooms.find((r) => r.id === roomId);
   const q = room ? roomQuote(room.price, nights) : null;
   const v = state.values || {};
   const e = state.fields || {};
+
+  useEffect(() => {
+    setShuttle(!!shuttleRef.current?.checked);
+  }, [room]);
+
+  useEffect(() => {
+    if (state.values) setShuttle(state.values.airport_pickup === "on");
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [state]);
 
   useEffect(() => {
     if (initial) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -147,20 +170,41 @@ export default function BookingFlow({ checkIn, checkOut, guests, preselect, toda
             <input type="hidden" name="check_out" value={checkOut} />
             <input type="hidden" name="guests" value={guests} />
             <div className={s.formMain}>
-              <h2 className="h2">{L.details}</h2>
-              {state.error && <p className={s.formError} role="alert">{state.error}</p>}
-              <div className="grid-2">
-                <Field name="name" label={L.name} autoComplete="name" required defaultValue={v.name} error={e.name} />
-                <Field name="email" label={L.email} type="email" inputMode="email" autoComplete="email" required defaultValue={v.email} error={e.email} />
-                <Field name="phone" label={L.phone} type="tel" autoComplete="tel" required defaultValue={v.phone} error={e.phone} hint={L.phoneHint} />
-                <Field name="country" label={L.country} autoComplete="country-name" defaultValue={v.country} />
-                <Field name="arrival_time" label={L.time} type="time" defaultValue={v.arrival_time} hint={L.timeHint} />
+              <div className={s.formHead}>
+                <h2 className="h2">{L.details}</h2>
+                <p className="muted">{L.lede}</p>
               </div>
-              <label className="check">
-                <input type="checkbox" name="airport_pickup" defaultChecked={v.airport_pickup === "on"} />
-                <span>{L.shuttle}</span>
-              </label>
-              <Field as="textarea" name="notes" label={L.notes} defaultValue={v.notes} />
+              {state.error && <p className={s.formError} role="alert">{state.error}</p>}
+              <fieldset className={s.group} style={{ "--i": 0 } as React.CSSProperties}>
+                <legend><span className={s.num} aria-hidden="true">1</span>{L.who}</legend>
+                <Field name="name" label={L.name} autoComplete="name" required defaultValue={v.name} error={e.name} placeholder={L.namePh} />
+                <div className="grid-2">
+                  <Field name="phone" label={L.phone} type="tel" inputMode="tel" autoComplete="tel" required defaultValue={v.phone} error={e.phone} hint={L.phoneHint} placeholder={L.phonePh} />
+                  <Field name="email" label={L.email} type="email" inputMode="email" autoComplete="email" required defaultValue={v.email} error={e.email} hint={L.emailHint} />
+                </div>
+              </fieldset>
+              <fieldset className={s.group} style={{ "--i": 1 } as React.CSSProperties}>
+                <legend><span className={s.num} aria-hidden="true">2</span>{L.arrival}</legend>
+                <div className="grid-2">
+                  <Field name="arrival_time" label={L.time} type="time" defaultValue={v.arrival_time} hint={L.timeHint} />
+                  <Field name="country" label={L.country} autoComplete="country-name" defaultValue={v.country} placeholder={L.countryPh} />
+                </div>
+                <label className={s.shuttle}>
+                  <input ref={shuttleRef} key={JSON.stringify(v)} type="checkbox" name="airport_pickup" defaultChecked={v.airport_pickup === "on"} onChange={(ev) => setShuttle(ev.target.checked)} />
+                  <svg className={s.plane} viewBox="-32 -20 60 40" aria-hidden="true">
+                    <path fill="currentColor" d="M-22,2.5 L-7,2.5 L-15,17 L-9,17 L5,2.5 L17,2.5 C24,2.5 24,-2.5 17,-2.5 L5,-2.5 L-9,-17 L-15,-17 L-7,-2.5 L-22,-2.5 L-26,-9 L-30,-9 L-27,0 L-30,9 L-26,9 Z" />
+                  </svg>
+                  <span className={s.shuttleText}>
+                    <strong>{L.shuttle}</strong>
+                    <span>{shuttle ? L.shuttleOn : L.shuttleText}</span>
+                  </span>
+                  <span className={s.tick} aria-hidden="true" />
+                </label>
+              </fieldset>
+              <fieldset className={s.group} style={{ "--i": 2 } as React.CSSProperties}>
+                <legend><span className={s.num} aria-hidden="true">3</span>{L.more}</legend>
+                <Field as="textarea" name="notes" label={L.notes} defaultValue={v.notes} placeholder={L.notesPh} />
+              </fieldset>
             </div>
 
             <aside className={s.recap} aria-label={L.recap}>
