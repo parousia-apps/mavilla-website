@@ -3,6 +3,7 @@ import BookingFlow from "@/components/BookingFlow";
 import { availability } from "@/lib/data";
 import { hotel } from "@/lib/hotel";
 import { getLang } from "@/lib/lang";
+import { alternates } from "@/lib/seo";
 import { addDays, isISODate, nightsBetween, todayISO } from "@/lib/pricing";
 import s from "./reserver.module.css";
 
@@ -24,8 +25,9 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[await getLang()];
-  return { title: t.title, description: t.description };
+  const lang = await getLang();
+  const t = T[lang];
+  return { title: lang === "en" ? "Book a hotel room in Cotonou" : "Réserver une chambre d’hôtel à Cotonou", description: t.description, alternates: alternates(lang, "/reserver") };
 }
 
 type Props = { searchParams: Promise<{ arrivee?: string; depart?: string; voyageurs?: string; chambre?: string }> };

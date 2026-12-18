@@ -55,6 +55,17 @@
 .contactList a { text-decoration: none; font-family: var(--f-display); font-size: var(--t-xl); }
 .contactList a:hover { color: var(--accent); }
 
+.faq { margin-top: var(--s-7); border-top: 1px solid var(--line); max-width: 960px; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding: var(--s-5) 0; font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.15; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill); background: var(--accent); color: var(--white); font-family: var(--f-body); font-size: 1.5rem; transition: transform 0.45s var(--ease), background-color 0.3s; }
+.faq summary:hover::after { background: var(--accent-hover); }
+.faq details[open] summary::after { transform: rotate(135deg); background: var(--ink); }
+.faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.faq p { padding: 0 0 var(--s-5); max-width: 62ch; color: var(--text-muted); font-size: var(--t-lg); animation: faq-in 0.5s var(--ease); }
+@keyframes faq-in { from { opacity: 0; transform: translateY(-8px); } }
+
 @media (max-width: 899px) {
   .roomRow, .detail, .hall, .formGrid { grid-template-columns: 1fr; gap: var(--s-6); }
   .roomRow[data-flip="true"] .roomRowImg, .hall[data-flip="true"] > :first-child { order: 0; }
@@ -64,4 +75,4 @@
   .dish { grid-template-columns: 84px 1fr; }
   .gallery > div { grid-column: 1 / -1 !important; margin-top: 0 !important; aspect-ratio: 4 / 3 !important; }
 }
-@media (prefers-reduced-motion: reduce) { .roomRowImg img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .roomRowImg img { transition: none; } .faq summary::after { transition: none; } .faq p { animation: none; } }

@@ -7,6 +7,9 @@ import { getRooms, getTours } from "@/lib/data";
 import { fcfa, hotel } from "@/lib/hotel";
 import { href } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { alternates, hotelSchema } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
+import type { Metadata } from "next";
 import s from "./home.module.css";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +105,14 @@ const T = {
   },
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang();
+  return {
+    title: { absolute: lang === "en" ? "Hôtel Mavilla Cotonou, hotel in Akpakpa with breakfast" : "Hôtel Mavilla Cotonou, hôtel à Akpakpa avec petit-déjeuner" },
+    alternates: alternates(lang, "/"),
+  };
+}
+
 export default async function Home() {
   const lang = await getLang();
   const t = T[lang];
@@ -110,6 +121,7 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLd data={hotelSchema(lang)} />
       <section className={`ink ${s.hero}`}>
         <HeroSlides slides={t.slides} />
         <div className={`wrap ${s.heroText}`}>

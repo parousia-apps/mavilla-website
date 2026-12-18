@@ -4,6 +4,7 @@ import PageHero from "@/components/PageHero";
 import MessageForm from "@/components/MessageForm";
 import Wave from "@/components/Wave";
 import { getLang } from "@/lib/lang";
+import { alternates } from "@/lib/seo";
 import s from "../pages.module.css";
 
 const T = {
@@ -62,8 +63,9 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[await getLang()];
-  return { title: t.title, description: t.description };
+  const lang = await getLang();
+  const t = T[lang];
+  return { title: lang === "en" ? "Wedding, reception and conference venues in Cotonou" : "Salles de mariage, réception et séminaire à Cotonou", description: t.description, alternates: alternates(lang, "/salles") };
 }
 
 type Props = { searchParams: Promise<{ evenement?: string }> };

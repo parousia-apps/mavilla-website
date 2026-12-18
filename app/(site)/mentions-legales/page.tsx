@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { hotel, telHref } from "@/lib/hotel";
 import { getLang } from "@/lib/lang";
+import { alternates } from "@/lib/seo";
 import s from "./legal.module.css";
 
 const T = {
@@ -27,8 +28,9 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[await getLang()];
-  return { title: t.title, description: t.description };
+  const lang = await getLang();
+  const t = T[lang];
+  return { title: t.title, description: t.description, alternates: alternates(lang, "/mentions-legales") };
 }
 
 export default async function MentionsLegales() {

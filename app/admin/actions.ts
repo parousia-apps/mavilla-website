@@ -94,7 +94,10 @@ export async function writeToClient(_: WriteState, fd: FormData): Promise<WriteS
   const note = clientMessage(fd);
   const keep = (error: string): WriteState => ({ error, message: note, at: Date.now() });
   if (note.length < 2) return keep("Écrivez d’abord votre message.");
-  if (!mailConfigured()) return keep("L’envoi d’e-mails n’est pas configuré sur le site (variables SMTP).");
+  if (!mailConfigured()) {
+    console.error("[mail] SMTP_HOST absent");
+    return keep("L’envoi d’e-mails est indisponible pour le moment. Contactez le client par téléphone ou WhatsApp.");
+  }
   const item = fd.get("kind") === "tour" ? await tourBooking(id) : await roomBooking(id).then((b) => b && roomItem(b));
   if (!item) return keep("Réservation introuvable.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email)) return keep("Ce client n’a pas d’adresse e-mail : contactez-le par téléphone ou WhatsApp.");
@@ -107,8 +110,10 @@ const deletable = { room: "bookings", tour: "tour_bookings", message: "messages"
 export async function deleteRequest(_: { error?: string }, fd: FormData): Promise<{ error?: string }> {
   await requireAdmin();
   const owner = process.env.OWNER_CODE;
-  if (!owner) return { error: "Aucun code patron n’est configuré : ajoutez la variable OWNER_CODE sur Vercel." };
-  if (owner.length < 6 || owner === process.env.ADMIN_PASSWORD) return { error: "Le code patron configuré sur Vercel doit faire au moins 6 caractères et être différent du mot de passe d’accès." };
+  if (!owner || owner.length < 6 || owner === process.env.ADMIN_PASSWORD) {
+    console.error("[suppression] OWNER_CODE absent, trop court ou identique à ADMIN_PASSWORD");
+    return { error: "Suppression indisponible pour le moment. Contactez l’administrateur du site." };
+  }
   if (await tooMany("owner", 5, 15 * 60_000)) return { error: "Trop d’essais. Patientez un quart d’heure." };
   if (!checkOwnerCode(String(fd.get("code") || ""))) return { error: "Code patron incorrect." };
   const kind = z.enum(["room", "tour", "message"]).parse(fd.get("kind"));

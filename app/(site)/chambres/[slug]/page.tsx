@@ -6,6 +6,8 @@ import { getRoom, getRooms } from "@/lib/data";
 import { fcfa, hotel } from "@/lib/hotel";
 import { href } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { abs, alternates, SITE } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 import s from "../../pages.module.css";
 
 export const dynamic = "force-dynamic";
@@ -50,9 +52,16 @@ const T = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const room = await getRoom((await params).slug, await getLang());
+  const lang = await getLang();
+  const room = await getRoom((await params).slug, lang);
   if (!room) return {};
-  return { title: room.name, description: room.description, openGraph: { images: [room.image] } };
+  const price = fcfa(room.price);
+  return {
+    title: lang === "en" ? `${room.name} room in Cotonou, ${price} a night` : `Chambre ${room.name} à Cotonou, ${price} la nuit`,
+    description: `${room.tagline}. ${room.description}`.slice(0, 300),
+    alternates: alternates(lang, `/chambres/${room.slug}`),
+    openGraph: { images: [{ url: room.image, alt: T[lang].alt(room.name) }] },
+  };
 }
 
 export default async function RoomPage({ params }: Props) {
@@ -63,8 +72,40 @@ export default async function RoomPage({ params }: Props) {
   if (!room) notFound();
   const others = rooms.filter((r) => r.id !== room.id);
 
+  const schema = [
+    {
+      "@context": "https://schema.org",
+      "@type": "HotelRoom",
+      name: room.name,
+      description: room.description,
+      image: SITE + room.image,
+      url: abs(href(lang, `/chambres/${room.slug}`)),
+      occupancy: { "@type": "QuantitativeValue", maxValue: room.capacity, unitText: lang === "en" ? "guests" : "personnes" },
+      amenityFeature: room.amenities.map((a) => ({ "@type": "LocationFeatureSpecification", name: a, value: true })),
+      containedInPlace: { "@id": `${SITE}/#hotel` },
+      offers: {
+        "@type": "Offer",
+        price: room.price,
+        priceCurrency: "XOF",
+        unitText: lang === "en" ? "per night, breakfast included" : "par nuit, petit-déjeuner compris",
+        url: abs(href(lang, `/reserver?chambre=${room.slug}`)),
+        availability: "https://schema.org/InStock",
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        [t.home, href(lang, "/")],
+        [t.rooms, href(lang, "/chambres")],
+        [room.name, href(lang, `/chambres/${room.slug}`)],
+      ].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: abs(path) })),
+    },
+  ];
+
   return (
     <>
+      <JsonLd data={schema} />
       <section className="paper" style={{ paddingTop: 140 }}>
         <div className="wrap">
           <nav className="crumbs" aria-label={t.crumbs} style={{ color: "var(--text-muted)" }}>

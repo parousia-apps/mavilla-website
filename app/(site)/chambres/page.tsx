@@ -8,6 +8,7 @@ import { getRooms } from "@/lib/data";
 import { fcfa, hotel } from "@/lib/hotel";
 import { href } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { alternates } from "@/lib/seo";
 import s from "../pages.module.css";
 
 export const dynamic = "force-dynamic";
@@ -46,8 +47,9 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[await getLang()];
-  return { title: t.title, description: t.description };
+  const lang = await getLang();
+  const t = T[lang];
+  return { title: lang === "en" ? "Rooms in Cotonou from 30,000 FCFA, breakfast included" : "Chambres à Cotonou dès 30 000 FCFA, petit-déjeuner compris", description: t.description, alternates: alternates(lang, "/chambres") };
 }
 
 export default async function Chambres() {

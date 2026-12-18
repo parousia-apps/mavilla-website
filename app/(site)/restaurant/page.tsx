@@ -6,6 +6,7 @@ import Wave from "@/components/Wave";
 import { fcfa, hotel } from "@/lib/hotel";
 import { href } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { alternates } from "@/lib/seo";
 import { dishes } from "@/lib/menu";
 import s from "../pages.module.css";
 
@@ -45,8 +46,9 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[await getLang()];
-  return { title: t.title, description: t.description };
+  const lang = await getLang();
+  const t = T[lang];
+  return { title: lang === "en" ? "Beninese restaurant in Cotonou, open 7 am to 11 pm" : "Restaurant béninois à Cotonou, ouvert de 7 h à 23 h", description: t.description, alternates: alternates(lang, "/restaurant") };
 }
 
 export default async function Restaurant() {

@@ -6,6 +6,10 @@ import Wave from "@/components/Wave";
 import { getTours } from "@/lib/data";
 import { fcfa, hotel } from "@/lib/hotel";
 import { getLang } from "@/lib/lang";
+import { abs, SITE } from "@/lib/seo";
+import { href } from "@/lib/i18n";
+import JsonLd from "@/components/JsonLd";
+import { alternates } from "@/lib/seo";
 import { addDays, todayISO } from "@/lib/pricing";
 import s from "./tourisme.module.css";
 import p from "../pages.module.css";
@@ -46,16 +50,38 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[await getLang()];
-  return { title: t.title, description: t.description };
+  const lang = await getLang();
+  const t = T[lang];
+  return { title: lang === "en" ? "Day tours to Ouidah, Ganvié and Porto-Novo from Cotonou" : "Circuits Ouidah, Ganvié, Porto-Novo au départ de Cotonou", description: t.description, alternates: alternates(lang, "/tourisme") };
 }
 
 export default async function Tourisme() {
   const lang = await getLang();
   const tt = T[lang];
   const tours = await getTours(false, lang);
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: lang === "en" ? "Guided day tours from Hôtel Mavilla" : "Circuits guidés au départ de l’Hôtel Mavilla",
+    itemListElement: tours.map((t, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "TouristTrip",
+        name: t.name,
+        description: t.summary,
+        image: SITE + t.image,
+        url: abs(href(lang, "/tourisme")),
+        touristType: lang === "en" ? "Day trip" : "Excursion à la journée",
+        itinerary: { "@type": "Place", name: t.region, address: { "@type": "PostalAddress", addressLocality: t.region, addressCountry: "BJ" } },
+        provider: { "@id": `${SITE}/#hotel` },
+        offers: { "@type": "Offer", price: t.price, priceCurrency: "XOF", description: tt.pp },
+      },
+    })),
+  };
   return (
     <>
+      <JsonLd data={schema} />
       <PageHero crumb={tt.crumb} image="/images/tourisme.webp" alt={tt.heroAlt} title={tt.hero} lede={tt.lede} />
 
       <section className="paper section">
