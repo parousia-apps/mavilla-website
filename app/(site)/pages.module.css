@@ -9,7 +9,7 @@
 .amenities li { display: flex; align-items: center; gap: 8px; }
 .amenities li::before { content: ""; width: 6px; height: 6px; background: var(--accent); transform: rotate(45deg); }
 .priceRow { display: grid; gap: var(--s-5); margin-top: var(--s-5); }
-.bigPrice { font-family: var(--f-display); font-size: var(--t-2xl); }
+.bigPrice { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-2xl); }
 .actions { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
 
 .detail { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s-9); align-items: start; }
@@ -45,17 +45,17 @@
 .hall { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--s-8); align-items: center; }
 .hall[data-flip="true"] > :first-child { order: 2; }
 .hallImg { aspect-ratio: 16 / 11; }
-.hallPrice { font-family: var(--f-display); font-size: var(--t-xl); color: var(--accent); }
+.hallPrice { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); color: var(--accent); }
 .venues { list-style: none; margin: var(--s-8) 0 0; padding: 0; border-top: 1px solid var(--line-on-ink); }
 .venues li { display: grid; grid-template-columns: auto auto 1fr auto; align-items: baseline; gap: var(--s-5); padding: var(--s-5) 0; border-bottom: 1px solid var(--line-on-ink); }
 .venueNum { font-size: var(--t-sm); color: var(--accent-on-ink); }
-.venueName { font-family: var(--f-display); font-size: var(--t-2xl); line-height: 1; transition: transform .5s var(--ease); }
+.venueName { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-2xl); line-height: 1; transition: transform .5s var(--ease); }
 .venueLine { height: 1px; align-self: center; background: var(--accent-on-ink); transform-origin: left; }
 @supports (animation-timeline: view()) {
   .venueLine { animation: venue-line linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
 }
 @keyframes venue-line { from { transform: scaleX(0); } }
-.venuePrice { font-family: var(--f-display); font-size: var(--t-xl); white-space: nowrap; }
+.venuePrice { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); white-space: nowrap; }
 .venues li:hover .venueName { transform: translateX(12px); }
 .venueNote { margin-top: var(--s-5); color: var(--on-ink-muted); max-width: 62ch; }
 
@@ -65,7 +65,7 @@
 .formError { background: #fdecea; color: var(--danger); border-radius: var(--r-sm); padding: 12px 16px; font-size: var(--t-sm); }
 .contactList { display: grid; gap: var(--s-6); margin-top: var(--s-7); }
 .contactList h2 { font-family: var(--f-body); font-size: var(--t-sm); font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
-.contactList a { text-decoration: none; font-family: var(--f-display); font-size: var(--t-xl); overflow-wrap: anywhere; }
+.contactList a { text-decoration: none; font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); overflow-wrap: anywhere; }
 .contactList a[href^="mailto:"] { font-size: min(var(--t-xl), 6vw); }
 .formGrid > * { min-width: 0; }
 .formCard { grid-template-columns: minmax(0, 1fr); }
@@ -73,7 +73,7 @@
 
 .faq { margin-top: var(--s-7); border-top: 1px solid var(--line); max-width: 960px; }
 .faq details { border-bottom: 1px solid var(--line); }
-.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding: var(--s-5) 0; font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.15; }
+.faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding: var(--s-5) 0; font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); line-height: 1.15; }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill); background: var(--accent); color: var(--white); font-family: var(--f-body); font-size: 1.5rem; transition: transform 0.45s var(--ease), background-color 0.3s; }
 .faq summary:hover::after { background: var(--accent-hover); }
@@ -101,7 +101,7 @@
 .step { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--s-5); animation: step-in .7s var(--ease) both; animation-delay: calc(var(--i) * 120ms + 100ms); }
 .step :global(.grid-2) { align-items: start; }
 .step + .step { padding-top: var(--s-7); border-top: 1px solid var(--line); }
-.step legend { float: left; width: 100%; padding: 0; margin: 0; display: flex; align-items: center; gap: var(--s-3); font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.1; }
+.step legend { float: left; width: 100%; padding: 0; margin: 0; display: flex; align-items: center; gap: var(--s-3); font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); line-height: 1.1; }
 .stepNum { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--white); font-family: var(--f-body); font-size: var(--t-sm); font-weight: 600; }
 @keyframes step-in { from { opacity: 0; transform: translateY(24px); } }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -117,7 +117,7 @@
 .venueCard:hover { border-color: var(--text); }
 .venueCard:has(input:checked) { color: var(--on-ink); border-color: var(--ink); }
 .venueCard:has(input:checked)::before { transform: scaleY(1); }
-.venueCard strong { font-family: var(--f-display); font-size: var(--t-lg); font-weight: 500; line-height: 1.15; }
+.venueCard strong { font-family: var(--f-display); font-size: var(--t-lg); font-weight: var(--w-display); line-height: 1.15; }
 .venueCard span { font-size: var(--t-sm); color: var(--text-muted); transition: color .35s var(--ease); }
 .venueCard:has(input:checked) span { color: var(--accent-on-ink); }
 .venueUnsure { grid-column: 1 / -1; border-style: dashed; }

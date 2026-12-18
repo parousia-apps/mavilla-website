@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import Motion from "@/components/Motion";
 import PageLoader from "@/components/PageLoader";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import DirectPerks from "@/components/DirectPerks";
 import { hotel } from "@/lib/hotel";
 import { getLang } from "@/lib/lang";
 
@@ -18,6 +19,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main id="contenu">{children}</main>
       <Footer />
       <WhatsAppButton href={`https://wa.me/${hotel.whatsapp}`} />
+      <DirectPerks />
       <PageLoader />
       <Motion />
     </>

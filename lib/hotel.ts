@@ -45,3 +45,11 @@ export const venues = [
   { name: "Rooftop", price: 150000 },
   { name: "Salle ABS", price: 50000 },
 ];
+
+// point d'intérêt des photos verticales, pour que le recadrage garde les têtes
+const FOCUS: Record<string, string> = {
+  "/images/tourisme/amazone.jpg": "50% 4%",
+  "/images/tourisme/roi-toffa.jpg": "50% 0%",
+  "/images/tourisme/agoualand.jpg": "50% 14%",
+};
+export const focusOf = (src: string) => (FOCUS[src] ? { objectPosition: FOCUS[src] } : undefined);

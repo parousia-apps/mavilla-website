@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { usePathname } from "next/navigation";
-import { fcfa } from "@/lib/hotel";
+import { fcfa, focusOf } from "@/lib/hotel";
 import { href, langOf } from "@/lib/i18n";
 import styles from "./RouteMap.module.css";
 
@@ -65,6 +65,36 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
         0,
       );
     });
+    mm.add("(prefers-reduced-motion: no-preference) and (max-width: 899px)", () => {
+      const path = el.querySelector<SVGPathElement>("[data-route]")!;
+      const boat = el.querySelector<SVGGElement>("[data-boat]")!;
+      const map = el.querySelector<SVGSVGElement>("svg")!;
+      const len = path.getTotalLength();
+      const fractions = stops.map((s) => nearestFraction(path, len, POINTS[s.slug] ?? [0, 0]));
+      gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+      setActive(0);
+      const tl = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: map,
+          start: "top 80%",
+          end: "bottom 25%",
+          scrub: 0.6,
+          onUpdate(self) {
+            let i = 0;
+            fractions.forEach((f, k) => {
+              if (self.progress >= f - 0.03) i = k;
+            });
+            setActive(i);
+          },
+        },
+      });
+      tl.to(path, { strokeDashoffset: 0, duration: 1 }, 0).to(
+        boat,
+        { duration: 1, motionPath: { path, align: path, alignOrigin: [0.5, 0.5], autoRotate: true } },
+        0,
+      );
+    });
     return () => mm.revert();
   }, [stops]);
 
@@ -90,7 +120,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
               return (
                 <g key={st.slug} className={styles.stop} data-on={i <= active}>
                   <circle cx={x} cy={y} r={i === active ? 14 : 9} />
-                  <text x={x + 22} y={y + 6}>{st.region}</text>
+                  <text x={st.slug === "porto-novo" ? x - 22 : x + 22} y={y + 6} textAnchor={st.slug === "porto-novo" ? "end" : undefined}>{st.region}</text>
                 </g>
               );
             })}
@@ -107,7 +137,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
           {s && (
             <article key={s.slug} className={styles.panel}>
               <div className={styles.photo}>
-                <Image src={s.image} alt={s.name} fill sizes="(min-width: 900px) 34vw, 90vw" />
+                <Image src={s.image} alt={s.name} fill sizes="(min-width: 900px) 34vw, 90vw" style={focusOf(s.image)} />
               </div>
               <p className={styles.count}>
                 {t.step(active + 1, stops.length)}
@@ -129,7 +159,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
         {stops.map((st) => (
           <li key={st.slug}>
             <div className={styles.listPhoto}>
-              <Image src={st.image} alt={st.name} fill sizes="90vw" />
+              <Image src={st.image} alt={st.name} fill sizes="90vw" style={focusOf(st.image)} />
             </div>
             <h3 className={styles.name}>{st.region}</h3>
             <p className="muted">{st.summary}</p>

@@ -6,13 +6,13 @@
 @keyframes drift { from { transform: scale(1.12); } to { transform: scale(1); } }
 .scrim { position: absolute; inset: 0; background: rgba(24, 3, 7, 0.42); }
 .bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: var(--s-5); padding: 0 calc(var(--gutter) + 72px) 28px var(--gutter); color: var(--white); font-size: var(--t-sm); }
-.caption { font-family: var(--f-display); font-style: italic; font-size: var(--t-lg); }
+.caption { font-family: var(--f-display); font-weight: var(--w-display); font-style: italic; font-size: var(--t-lg); }
 .controls { display: flex; align-items: center; gap: var(--s-3); white-space: nowrap; }
 .track { width: 96px; height: 1px; background: rgba(255, 255, 255, 0.35); position: relative; overflow: hidden; margin-inline: var(--s-2); }
 .fill { position: absolute; inset: 0; background: var(--white); transform-origin: left; transform: scaleX(0); }
 .fill[data-run="true"] { animation: fill 6.5s linear forwards; }
 @keyframes fill { to { transform: scaleX(1); } }
-.btn { width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 1px solid rgba(255, 255, 255, 0.4); color: var(--white); cursor: pointer; font-size: 0.875rem; transition: background-color .3s, color .3s; }
+.btn { width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 1px solid rgba(255, 255, 255, 0.4); color: var(--white); cursor: pointer; font-size: 1rem; transition: background-color .3s, color .3s; }
 .btn:hover { background: var(--white); color: var(--ink); }
 @media (max-width: 700px) {
   .caption { display: none; }

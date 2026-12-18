@@ -16,7 +16,7 @@
 .title { font-size: clamp(1.875rem, 1rem + 2.6vh + 0.8vw, 3.25rem); line-height: 1.02; }
 .text { color: var(--on-ink-muted); line-height: 1.6; font-size: clamp(0.9375rem, 0.7rem + 0.6vh, 1.0625rem); }
 .price { font-size: var(--t-sm); color: var(--on-ink-muted); }
-.price span { font-family: var(--f-display); font-size: var(--t-xl); color: var(--on-ink); margin-right: 6px; }
+.price span { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); color: var(--on-ink); margin-right: 6px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-5); }
 .links :global(.btn) { min-height: 48px; padding: 0 24px; }
 
@@ -26,7 +26,7 @@
 .navNext { align-self: center; }
 .nextBtn { display: grid; gap: 2px; align-content: center; justify-items: start; min-height: 64px; min-width: 0; padding: 8px 22px; background: var(--white); color: var(--ink); border: 1px solid var(--white); cursor: pointer; text-align: left; text-decoration: none; transition: background-color .35s var(--ease), color .35s var(--ease); }
 .nextBtn small { font-size: var(--t-xs); color: var(--text-muted); letter-spacing: 0.03em; transition: color .35s; }
-.nextBtn > span { font-family: var(--f-display); font-size: 1.375rem; line-height: 1.1; white-space: nowrap; }
+.nextBtn > span { font-family: var(--f-display); font-weight: var(--w-display); font-size: 1.375rem; line-height: 1.1; white-space: nowrap; }
 .nextBtn:hover { background: transparent; color: var(--white); }
 .nextBtn:hover small { color: var(--on-ink-muted); }
 
@@ -61,7 +61,7 @@
 .leaf:nth-child(2) { right: 0; }
 .doorLabel { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: var(--s-2); color: var(--white); opacity: 0; padding: var(--s-6); }
 .doorLabel small { font-size: var(--t-sm); color: var(--on-ink-muted); letter-spacing: 0.04em; }
-.doorLabel strong { font-family: var(--f-display); font-weight: 400; font-style: italic; font-size: var(--t-3xl); line-height: 1; }
+.doorLabel strong { font-family: var(--f-display); font-weight: var(--w-display); font-style: italic; font-size: var(--t-3xl); line-height: 1; }
 
 .trail { grid-area: trail; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-5); align-items: stretch; height: 104px; padding: 0 96px 0 var(--s-5); border-top: 1px solid var(--line-on-ink); }
 .track { position: relative; }

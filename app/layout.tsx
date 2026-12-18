@@ -9,7 +9,7 @@ import "./globals.css";
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   style: ["normal", "italic"],
-  weight: ["400", "500"],
+  weight: ["500", "600", "700"],
   variable: "--font-cormorant",
   display: "swap",
   preload: true,
@@ -17,7 +17,6 @@ const cormorant = Cormorant_Garamond({
 
 const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-figtree",
   display: "swap",
 });

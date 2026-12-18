@@ -4,7 +4,7 @@ import PageHero from "@/components/PageHero";
 import TourForm from "@/components/TourForm";
 import Wave from "@/components/Wave";
 import { getTours } from "@/lib/data";
-import { fcfa, hotel } from "@/lib/hotel";
+import { fcfa, hotel, focusOf } from "@/lib/hotel";
 import { getLang } from "@/lib/lang";
 import { abs, SITE } from "@/lib/seo";
 import { href } from "@/lib/i18n";
@@ -96,7 +96,7 @@ export default async function Tourisme() {
         <section key={t.id} id={t.slug} className={`${i % 2 ? "white" : "ink"} ${s.tour}`}>
           <div className={`wrap ${s.tourGrid}`} data-flip={i % 2 === 1}>
             <div className={`arch-img ${s.tourImg}`} data-reveal data-y="80">
-              <Image src={t.image} alt={t.name} fill sizes="(min-width: 900px) 42vw, 100vw" />
+              <Image src={t.image} alt={t.name} fill sizes="(min-width: 900px) 42vw, 100vw" style={focusOf(t.image)} />
             </div>
             <div className={s.tourText}>
               <p className={s.index} aria-hidden="true">

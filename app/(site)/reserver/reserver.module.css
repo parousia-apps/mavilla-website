@@ -17,9 +17,9 @@
 .room > span:not(.roomImg) { padding-inline: 8px; }
 .roomImg { position: relative; aspect-ratio: 4 / 3.4; border-radius: 1000px 1000px var(--r-sm) var(--r-sm); overflow: hidden; margin-bottom: 8px; }
 .roomImg img { object-fit: cover; }
-.roomName { font-family: var(--f-display); font-size: var(--t-xl); }
+.roomName { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); }
 .roomPrice { margin-top: 6px; }
-.roomPrice > span:first-child { font-family: var(--f-display); font-size: var(--t-lg); }
+.roomPrice > span:first-child { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-lg); }
 .left { font-size: var(--t-xs); font-weight: 500; color: var(--accent); }
 .left[data-full="true"] { color: var(--text-muted); }
 .formWrap { scroll-margin-top: 100px; }
@@ -28,7 +28,7 @@
 .formHead { display: grid; gap: var(--s-2); }
 .group :global(.grid-2) { align-items: start; }
 .group { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--s-5); animation: group-in 0.7s var(--ease) both; animation-delay: calc(var(--i) * 120ms + 100ms); }
-.group legend { float: left; width: 100%; padding: 0; margin: 0; display: flex; align-items: center; gap: var(--s-3); font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.1; }
+.group legend { float: left; width: 100%; padding: 0; margin: 0; display: flex; align-items: center; gap: var(--s-3); font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-xl); line-height: 1.1; }
 .group + .group { padding-top: var(--s-7); border-top: 1px solid var(--line); }
 .num { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--white); font-family: var(--f-body); font-size: var(--t-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 @keyframes group-in { from { opacity: 0; transform: translateY(24px); } }
@@ -42,8 +42,8 @@
 .plane { width: 44px; height: 30px; color: var(--accent); transition: transform .6s var(--ease), color .35s; }
 .shuttle:has(input:checked) .plane { color: var(--accent-on-ink); transform: translate(6px, -4px) rotate(-12deg); }
 .shuttleText { display: grid; gap: 2px; min-width: 0; }
-.shuttleText strong { font-family: var(--f-display); font-size: var(--t-lg); font-weight: 500; }
-.shuttleText span { font-size: var(--t-sm); opacity: .8; }
+.shuttleText strong { font-family: var(--f-display); font-size: var(--t-lg); font-weight: var(--w-display); }
+.shuttleText span { font-size: var(--t-sm); }
 .tick { width: 28px; height: 28px; border-radius: var(--r-pill); border: 1.5px solid currentColor; position: relative; transition: background-color .3s, border-color .3s; }
 .tick::after { content: ""; position: absolute; left: 9px; top: 5px; width: 7px; height: 12px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform .3s var(--ease) .15s; }
 .shuttle:has(input:checked) .tick { background: var(--accent-on-ink); border-color: var(--accent-on-ink); }
@@ -57,14 +57,14 @@
 .recap dt { color: var(--on-ink-muted); }
 .recap dd { margin: 0; text-align: right; }
 .recapTotal { display: flex; justify-content: space-between; align-items: baseline; padding-top: var(--s-4); border-top: 1px solid var(--line-on-ink); }
-.recapTotal span:last-child { font-family: var(--f-display); font-size: var(--t-2xl); }
+.recapTotal span:last-child { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-2xl); }
 
 .confirm { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s-8); align-items: start; margin-top: var(--s-7); }
 .ticket { background: var(--white); border-radius: var(--r-md); border: 1px solid var(--line); padding: var(--s-6); display: grid; gap: var(--s-4); }
 .ticket dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; margin: 0; }
 .ticket dt { color: var(--text-muted); }
 .ticket dd { margin: 0; text-align: right; }
-.ref { font-family: var(--f-display); font-size: var(--t-2xl); letter-spacing: 0.04em; }
+.ref { font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-2xl); letter-spacing: 0.04em; }
 
 @media (max-width: 1100px) { .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 899px) {
