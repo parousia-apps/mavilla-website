@@ -273,3 +273,13 @@ html.motion [data-reveal-group] > * { opacity: 0; }
   .muted { color: var(--text); opacity: 1; }
   .ink .muted, .footer .muted { color: var(--on-ink-muted); }
 }
+@media (min-width: 641px) and (max-width: 1024px) {
+  :root {
+    --t-xs: 1.0625rem;
+    --t-sm: 1.1875rem;
+    --t-base: 1.3125rem;
+    --t-lg: 1.5rem;
+    --t-xl: 2.25rem;
+    --t-2xl: 3.25rem;
+  }
+}
