@@ -23,13 +23,14 @@ const T = {
     description: "Circuits guidés au départ de l’Hôtel Mavilla : Cotonou, Ouidah, Ganvié, Porto-Novo et Agoualand. Transport compris, −10 % en combinant plusieurs étapes.",
     heroAlt: "Maisons sur pilotis de Ganvié au crépuscule",
     hero: <>Visiter <em>le Bénin</em></>,
-    lede: "Nos guides vous emmènent à la journée vers les lieux qui racontent le pays : la cité lacustre de Ganvié, la mémoire de Ouidah, les palais de Porto-Novo. Visite guidée et transport compris.",
-    quote: <>Voyager, c’est voir le monde tel qu’il est, et non pas comme on voudrait <Wave>qu’il soit</Wave>.</>,
+    lede: "Nos guides vous emmènent pour la journée là où le Bénin se raconte : la cité lacustre de Ganvié, la mémoire de Ouidah, les palais de Porto-Novo. Guide et transport compris.",
+    quote: <>Un guide, le transport, une journée entière. Vous n’avez qu’à <Wave>regarder</Wave>.</>,
+    step: (n: number) => `Étape ${n}`,
     pp: "par personne, guide et transport compris",
     packTitle: <>Combinez les étapes, <em>gagnez 10 %</em>.</>,
-    packText: "Le tarif package s’applique dès deux étapes réservées ensemble, pour vous comme pour un groupe. La vie est un voyage, et ceux qui voyagent vivent deux fois.",
+    packText: "Réservez au moins deux étapes ensemble et le total baisse de 10 %, que vous voyagiez seul ou en groupe.",
     formTitle: <>Réserver <Wave>votre circuit</Wave></>,
-    formText: "Choisissez vos étapes, la date et le nombre de voyageurs. Le total s’affiche en direct, réduction package comprise. L’équipe vous rappelle pour fixer l’heure de départ.",
+    formText: "Choisissez vos étapes, la date et le nombre de voyageurs. Le total s’affiche en direct, réduction comprise. L’équipe vous rappelle pour fixer l’heure de départ.",
     call: "Une question avant de réserver ? Appelez le",
   },
   en: {
@@ -38,13 +39,14 @@ const T = {
     description: "Guided tours from Hôtel Mavilla: Cotonou, Ouidah, Ganvié, Porto-Novo and Agoualand. Transport included, 10% off when you combine several stops.",
     heroAlt: "Ganvié’s stilt houses at dusk",
     hero: <>Discover <em>Benin</em></>,
-    lede: "Our guides take you out for the day to the places that tell the country’s story: the lake village of Ganvié, the memory of Ouidah, the palaces of Porto-Novo. Guided visit and transport included.",
-    quote: <>To travel is to see the world as it is, not as we would like <Wave>it to be</Wave>.</>,
+    lede: "Our guides take you out for the day to the places where Benin tells its story: the lake village of Ganvié, the memory of Ouidah, the palaces of Porto-Novo. Guide and transport included.",
+    quote: <>A guide, transport, a whole day. All you have to do is <Wave>look</Wave>.</>,
+    step: (n: number) => `Stop ${n}`,
     pp: "per person, guide and transport included",
     packTitle: <>Combine the stops, <em>save 10%</em>.</>,
-    packText: "The package rate applies as soon as you book two stops together, for you or for a group. Life is a journey, and those who travel live twice.",
+    packText: "Book at least two stops together and the total drops by 10%, whether you travel alone or as a group.",
     formTitle: <>Book <Wave>your tour</Wave></>,
-    formText: "Choose your stops, the date and the number of travellers. The total updates as you go, package discount included. The team will call you back to set the departure time.",
+    formText: "Choose your stops, the date and the number of travellers. The total updates as you go, discount included. The team will call you back to set the departure time.",
     call: "A question before you book? Call",
   },
 };
@@ -100,9 +102,9 @@ export default async function Tourisme() {
             </div>
             <div className={s.tourText}>
               <p className={s.index} aria-hidden="true">
-                {t.region}
+                {tt.step(i + 1)}
               </p>
-              <h2 className="display" data-split>{t.name}</h2>
+              <h2 className="display" data-split>{t.region}</h2>
               <p className="lede muted" data-reveal>{t.summary}</p>
               <ul className={s.highlights} data-reveal-group>
                 {t.highlights.map((h) => <li key={h}>{h}</li>)}

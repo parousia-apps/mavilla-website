@@ -258,8 +258,8 @@ html.motion [data-reveal-group] > * { opacity: 0; }
 @keyframes form-rescue-in { from { opacity: 0; transform: translate(-50%, -24px); } }
 @media (prefers-reduced-motion: reduce) { .form-rescue { animation: none; } }
 
-/* lisibilité sur téléphone : rien sous 15 px, pas de graisse fine */
-@media (max-width: 640px) {
+/* lisibilité sur téléphone et tablette : rien sous 15 px, pas de graisse fine */
+@media (max-width: 1024px) {
   :root {
     --t-xs: 0.9375rem;
     --t-sm: 1rem;

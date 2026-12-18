@@ -1,5 +1,6 @@
 .quote { margin: 0; font-family: var(--f-display); font-weight: var(--w-display); font-size: var(--t-3xl); line-height: 1.05; letter-spacing: -0.02em; max-width: 20ch; text-indent: -0.4em; }
 .quote::before { content: "“"; color: var(--accent); }
+.quote div { text-indent: 0; }
 
 .tour { padding-block: clamp(80px, 10vw, 150px); overflow: hidden; scroll-margin-top: 60px; }
 .tourGrid { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--s-9); align-items: center; }
