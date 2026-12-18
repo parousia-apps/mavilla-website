@@ -76,6 +76,7 @@
   .rSmall { left: auto; right: 0; }
   .figures { grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 1024px) { .wSmall { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .roomImg img, .eventList a, .eventList a span { transition: none; }
 }
