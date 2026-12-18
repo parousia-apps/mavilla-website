@@ -9,7 +9,7 @@ export const hotel = {
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=HOTEL+MAVILLA+Cotonou+9FG3%2B8CR",
   phones: ["+229 01 97 19 83 00", "+229 01 52 09 77 77"],
   whatsapp: "2290197198300",
-  email: "hotelmavilla@yahoo.com",
+  email: "mavilla@hotelmavillacotonou.com",
   checkIn: "13 h",
   checkOut: "12 h",
   breakfast: "7 h – 10 h",
