@@ -162,7 +162,7 @@ export default function Motion() {
           gsap.to(track, {
             x: () => -dist(),
             ease: "none",
-            scrollTrigger: { trigger: section, start: "top top", end: () => "+=" + dist(), scrub: 0.6, pin: true, invalidateOnRefresh: true },
+            scrollTrigger: { trigger: section, start: "top top", end: () => "+=" + dist(), scrub: true, pin: true, anticipatePin: 1, invalidateOnRefresh: true },
           });
         });
       },
