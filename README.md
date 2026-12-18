@@ -41,7 +41,6 @@ npm run build && npm start
 
 ## Contenus à confirmer avec l’hôtel
 
-- Nombre réel de chambres par catégorie (4, 4, 4 et 3 par défaut, modifiable dans le back office).
 - Prix des circuits : par personne ou par groupe ? Le site affiche « par personne ».
-- Capacités et tarifs des salles Prestige et Royale.
-- Horaires du restaurant et du bar.
+- Prix des salles : par jour ou par événement ? Le site les affiche comme indicatifs, confirmés sur devis.
+- Capacités, photos et descriptions des salles Amazone, Vision, ABS et du Rooftop.

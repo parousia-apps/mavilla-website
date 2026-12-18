@@ -21,19 +21,21 @@ const T = {
     phone: "Téléphone",
     chat: "Démarrer une conversation",
     email: "E-mail",
+    socials: "Suivez-nous",
     map: "Carte",
     mapTitle: "Plan d’accès à l’Hôtel Mavilla",
     faqTitle: <>Questions <em>fréquentes</em></>,
     faqName: "Questions fréquentes",
     faq: [
       ["À quelle heure peut-on arriver et partir ?", `Les chambres sont prêtes dès ${hotel.checkIn}. Le départ se fait avant ${hotel.checkOut}.`],
-      ["Le petit-déjeuner est-il compris ?", `Oui, il est compris dans le prix de toutes les chambres et servi de 7 h à 10 h.`],
+      ["Le petit-déjeuner est-il compris ?", `Oui, il est compris dans le prix de toutes les chambres et servi de 7 h à 11 h.`],
       ["Y a-t-il une navette depuis l’aéroport de Cotonou ?", "Oui, la navette aéroport est gratuite pour nos clients. Donnez-nous l’heure de votre vol à la réservation ou par WhatsApp."],
       ["Peut-on se garer à l’hôtel ?", "Oui, le parking est gratuit pour les clients."],
       ["Comment se fait le paiement ?", "Vous réservez en ligne sans payer : le règlement se fait sur place, à l’hôtel."],
       ["Y a-t-il une réduction pour un long séjour ?", `Oui, ${hotel.longStayDiscount} % de réduction dès ${hotel.longStayNights} nuits, appliqués automatiquement.`],
       ["Combien de personnes par chambre ?", "Toutes nos chambres sont des triples : jusqu’à trois personnes, de 30 000 à 60 000 FCFA la nuit."],
-      ["Jusqu’à quelle heure le restaurant est-il ouvert ?", "Le restaurant vous accueille de 7 h à 23 h, en salle, en chambre ou à emporter."],
+      ["Quels sont les horaires du restaurant et du bar ?", "Le restaurant vous accueille de 7 h à 23 h, en salle, en chambre ou à emporter. Le bar sur le rooftop est ouvert de 18 h à 23 h."],
+      ["Peut-on louer une salle pour un événement ?", "Oui, six espaces de 50 000 à 350 000 FCFA : Prestige, Amazone, Royale, Vision, Rooftop et ABS. La formule exacte est confirmée sur devis."],
       ["Organisez-vous des excursions ?", `Oui, des circuits guidés à la journée vers Cotonou, Ouidah, Ganvié, Porto-Novo et Agoualand, transport compris, avec ${hotel.packageDiscount} % de réduction en combinant plusieurs étapes.`],
     ],
   },
@@ -49,19 +51,21 @@ const T = {
     phone: "Phone",
     chat: "Start a conversation",
     email: "Email",
+    socials: "Follow us",
     map: "Map",
     mapTitle: "How to find Hôtel Mavilla",
     faqTitle: <>Frequently <em>asked</em></>,
     faqName: "Frequently asked questions",
     faq: [
       ["What are the check-in and check-out times?", "Rooms are ready from 1 pm. Check-out is by noon."],
-      ["Is breakfast included?", "Yes, breakfast is included with every room and served from 7 to 10 am."],
+      ["Is breakfast included?", "Yes, breakfast is included with every room and served from 7 to 11 am."],
       ["Is there a shuttle from Cotonou airport?", "Yes, the airport shuttle is free for our guests. Send us your flight time when you book or on WhatsApp."],
       ["Is there parking at the hotel?", "Yes, parking is free for guests."],
       ["How do I pay?", "You book online without paying: payment is made on site, at the hotel."],
       ["Is there a discount for long stays?", `Yes, ${hotel.longStayDiscount}% off from ${hotel.longStayNights} nights, applied automatically.`],
       ["How many people per room?", "All our rooms are triples: up to three guests, from 30,000 to 60,000 FCFA a night."],
-      ["What are the restaurant opening hours?", "The restaurant is open from 7 am to 11 pm, in the dining room, in your room or to take away."],
+      ["What are the restaurant and bar opening hours?", "The restaurant is open from 7 am to 11 pm, in the dining room, in your room or to take away. The rooftop bar is open from 6 to 11 pm."],
+      ["Can I hire a venue for an event?", "Yes, six spaces from 50,000 to 350,000 FCFA: Prestige, Amazone, Royale, Vision, Rooftop and ABS. The exact package is confirmed in a quote."],
       ["Do you organise excursions?", `Yes, guided day tours to Cotonou, Ouidah, Ganvié, Porto-Novo and Agoualand, transport included, with ${hotel.packageDiscount}% off when you combine several stops.`],
     ],
   },
@@ -112,6 +116,14 @@ export default async function Contact({ searchParams }: Props) {
               <div>
                 <h2>{t.email}</h2>
                 <a href={`mailto:${hotel.email}`}>{hotel.email}</a>
+              </div>
+              <div>
+                <h2>{t.socials}</h2>
+                <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+                  {hotel.socials.map((s) => (
+                    <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer me">{s.name}</a>
+                  ))}
+                </div>
               </div>
             </div>
           </div>

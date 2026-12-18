@@ -38,7 +38,7 @@ export default function Turnstile({ reset }: { reset?: unknown }) {
     let alive = true;
     load()
       .then((ts) => {
-        if (alive && box.current && !id.current) id.current = ts.render(box.current, { sitekey: SITE_KEY, theme: "light", size: "flexible", language: /^\/en(\/|$)/.test(location.pathname) ? "en" : "fr" });
+        if (alive && box.current && !id.current) id.current = ts.render(box.current, { sitekey: SITE_KEY, theme: "light", size: box.current.offsetWidth < 300 ? "compact" : "flexible", language: /^\/en(\/|$)/.test(location.pathname) ? "en" : "fr" });
       })
       .catch(() => {});
     return () => {

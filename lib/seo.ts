@@ -27,8 +27,8 @@ export function hotelSchema(lang: Lang) {
     logo: `${SITE}/images/logo-mavilla.png`,
     image: [`${SITE}/images/hotel-face.jpg`, `${SITE}/images/og-mavilla.jpg`, `${SITE}/images/ch3.jpg`, `${SITE}/images/restaurant-6.jpg`],
     description: en
-      ? "Hotel in Akpakpa, Cotonou, Benin: air-conditioned triple rooms with breakfast included, a restaurant serving Beninese, African and European food, two event venues, a rooftop bar and guided day tours to Ouidah, Ganvié and Porto-Novo."
-      : "Hôtel à Akpakpa, Cotonou, Bénin : chambres triples climatisées avec petit-déjeuner compris, restaurant de cuisine béninoise, africaine et européenne, deux salles de réception, bar sur le rooftop et circuits guidés vers Ouidah, Ganvié et Porto-Novo.",
+      ? "Hotel in Akpakpa, Cotonou, Benin: air-conditioned triple rooms with breakfast included, a restaurant serving Beninese, African and European food, six event venues, a rooftop bar and guided day tours to Ouidah, Ganvié and Porto-Novo."
+      : "Hôtel à Akpakpa, Cotonou, Bénin : chambres triples climatisées avec petit-déjeuner compris, restaurant de cuisine béninoise, africaine et européenne, six salles de réception, bar sur le rooftop et circuits guidés vers Ouidah, Ganvié et Porto-Novo.",
     telephone: hotel.phones[0].replace(/\s/g, ""),
     email: hotel.email,
     address: {
@@ -40,6 +40,7 @@ export function hotelSchema(lang: Lang) {
     },
     geo: { "@type": "GeoCoordinates", ...geo },
     hasMap: hotel.mapsUrl,
+    sameAs: hotel.socials.map((s) => s.url),
     priceRange: "30 000 – 60 000 FCFA",
     currenciesAccepted: "XOF",
     checkinTime: "13:00",

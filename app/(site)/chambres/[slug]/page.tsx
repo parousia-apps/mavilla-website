@@ -40,7 +40,7 @@ const T = {
     night: "per night",
     facts: (c: number) => [
       ["Capacity", `${c} guests`],
-      ["Breakfast", "Included, 7 to 10 am"],
+      ["Breakfast", "Included, 7 to 11 am"],
       ["Check-in", "From 1 pm"],
       ["Check-out", "By noon"],
       ["Long stay", `${hotel.longStayDiscount}% off from ${hotel.longStayNights} nights`],

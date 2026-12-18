@@ -4,17 +4,28 @@ import PageHero from "@/components/PageHero";
 import MessageForm from "@/components/MessageForm";
 import Wave from "@/components/Wave";
 import { getLang } from "@/lib/lang";
+import { fcfa } from "@/lib/hotel";
 import { alternates } from "@/lib/seo";
 import s from "../pages.module.css";
+
+const VENUES = [
+  { name: "Salle Prestige", price: 350000 },
+  { name: "Salle Amazone", price: 250000 },
+  { name: "Salle Royale", price: 250000 },
+  { name: "Salle Vision", price: 150000 },
+  { name: "Rooftop", price: 150000 },
+  { name: "Salle ABS", price: 50000 },
+];
+const priceOf = (name: string) => VENUES.find((v) => v.name === name)?.price;
 
 const T = {
   fr: {
     title: "Salles et événements",
     crumb: "Salles",
-    description: "Salle Prestige et Salle Royale à Cotonou : mariages, séminaires, conférences, anniversaires et réceptions, avec restauration sur place.",
+    description: "Six salles à Cotonou, de 50 000 à 350 000 FCFA : Prestige, Amazone, Royale, Vision, Rooftop et ABS. Mariages, séminaires, conférences et réceptions, avec restauration sur place.",
     heroAlt: "Réception dans une salle de l’hôtel, éclairage violet",
     hero: <>Vos grands jours, <em>chez nous</em></>,
-    lede: "Deux salles, un restaurant et une équipe qui s’occupe de tout : configuration, service, décoration. Les capacités et tarifs sont donnés sur devis.",
+    lede: "Six espaces, du salon de réunion au rooftop, un restaurant et une équipe qui s’occupe de tout : configuration, service, décoration.",
     halls: [
       {
         name: "Salle Prestige",
@@ -31,16 +42,20 @@ const T = {
         uses: ["Séminaires", "Conférences", "Formations", "Réunions"],
       },
     ],
+    listTitle: <>Nos six <em>espaces</em></>,
+    listNote: "Tarifs indicatifs. La formule exacte (durée, configuration, restauration) est confirmée sur devis.",
+    indicative: "Tarif indicatif",
+    quote: "Demander un devis",
     formTitle: <>Parlons de votre <Wave>événement</Wave></>,
     formText: "Indiquez la date, le nombre d’invités et ce que vous imaginez. Nous revenons vers vous avec une proposition chiffrée : salle, configuration, menu et options.",
   },
   en: {
     title: "Venues and events",
     crumb: "Venues",
-    description: "The Salle Prestige and the Salle Royale in Cotonou: weddings, seminars, conferences, birthdays and receptions, with catering on site.",
+    description: "Six venues in Cotonou, from 50,000 to 350,000 FCFA: Prestige, Amazone, Royale, Vision, Rooftop and ABS. Weddings, seminars, conferences and receptions, with catering on site.",
     heroAlt: "A reception in one of the hotel’s venues, in purple light",
     hero: <>Your big days, <em>with us</em></>,
-    lede: "Two venues, a restaurant and a team that takes care of everything: layout, service, decoration. Capacity and prices are given on request.",
+    lede: "Six spaces, from a meeting room to the rooftop, a restaurant and a team that takes care of everything: layout, service, decoration.",
     halls: [
       {
         name: "Salle Prestige",
@@ -57,6 +72,10 @@ const T = {
         uses: ["Seminars", "Conferences", "Training days", "Meetings"],
       },
     ],
+    listTitle: <>Our six <em>spaces</em></>,
+    listNote: "Indicative prices. The exact package (duration, layout, catering) is confirmed in a quote.",
+    indicative: "Indicative price",
+    quote: "Request a quote",
     formTitle: <>Tell us about your <Wave>event</Wave></>,
     formText: "Give us the date, the number of guests and what you have in mind. We will come back to you with a costed proposal: venue, layout, menu and options.",
   },
@@ -90,13 +109,32 @@ export default async function Salles({ searchParams }: Props) {
                 <ul className={s.amenities} data-reveal>
                   {h.uses.map((u) => <li key={u}>{u}</li>)}
                 </ul>
+                {priceOf(h.name) && <p data-reveal><span className="muted">{t.indicative} </span><span className={`num ${s.hallPrice}`}>{fcfa(priceOf(h.name)!)}</span></p>}
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="paper section" id="devis" style={{ paddingTop: 0 }}>
+      <section className="ink section">
+        <div className="wrap">
+          <h2 className="display" data-split>{t.listTitle}</h2>
+          <ol className={s.venues} role="list" data-reveal-group>
+            {VENUES.map((v, i) => (
+              <li key={v.name}>
+                <span className={`num ${s.venueNum}`} aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <span className={s.venueName}>{v.name}</span>
+                <span className={s.venueLine} aria-hidden="true" />
+                <span className={`num ${s.venuePrice}`}>{fcfa(v.price)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className={s.venueNote} data-reveal>{t.listNote}</p>
+          <a className="btn btn-light" href="#devis" style={{ marginTop: 32 }}>{t.quote} <span className="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <section className="paper section" id="devis">
         <div className={`wrap ${s.formGrid}`}>
           <div>
             <h2 className="display" data-split>

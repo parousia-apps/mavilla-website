@@ -143,6 +143,22 @@ async function migrate() {
   if (!done.rows[0].ok) await createAndSeed();
   await addEnglish();
   await addBookingLang();
+  await applyOnce("room-stock-2026-12", async (tx) => {
+    for (const [slug, stock] of [["triple-standard", 17], ["triple-classique", 6], ["triple-confort", 2], ["triple-deluxe", 2]] as const)
+      await tx.unsafe("UPDATE rooms SET stock = $1 WHERE slug = $2", [stock, slug]);
+  });
+}
+
+// une donnée corrigée une seule fois : le back office peut la modifier ensuite sans être écrasé
+async function applyOnce(name: string, fn: (tx: postgres.TransactionSql) => Promise<void>) {
+  const table = await exec("SELECT to_regclass('public.applied') IS NOT NULL AS ok");
+  if (table.rows[0].ok && (await exec("SELECT 1 FROM applied WHERE name = ?", [name])).rows.length) return;
+  await client().begin(async (tx) => {
+    await tx.unsafe("SELECT pg_advisory_xact_lock(424244)");
+    await tx.unsafe("CREATE TABLE IF NOT EXISTS applied (name TEXT PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now())");
+    const fresh = await tx.unsafe("INSERT INTO applied (name) VALUES ($1) ON CONFLICT DO NOTHING RETURNING name", [name]);
+    if (fresh.length) await fn(tx);
+  });
 }
 
 async function addBookingLang() {

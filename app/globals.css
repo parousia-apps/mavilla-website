@@ -222,9 +222,13 @@ p { margin: 0; text-wrap: pretty; }
 .footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .footer a { text-decoration: none; }
 .footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.footer .muted { color: var(--on-ink-muted); }
 .footer-base { margin-top: var(--s-9); display: flex; justify-content: space-between; gap: var(--s-5); flex-wrap: wrap; color: var(--on-ink-muted); font-size: var(--t-sm); }
 @media (max-width: 900px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 520px) { .footer-grid { grid-template-columns: 1fr; text-align: center; } }
+@media (max-width: 520px) {
+  .footer-grid { grid-template-columns: 1fr; text-align: center; }
+  .footer-base { flex-direction: column; align-items: center; text-align: center; gap: var(--s-3); margin-top: var(--s-8); padding-bottom: 72px; }
+}
 
 /* sticky whatsapp */
 .wa { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: var(--white); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(34, 9, 13, .3); transition: transform .3s var(--ease), background-color .3s; }

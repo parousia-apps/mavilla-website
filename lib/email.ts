@@ -144,6 +144,7 @@ export function emailHtml(e: Email, alt?: Email) {
         <p style="margin:0;font-family:${SANS};font-size:14px;line-height:24px;color:#dcc3c6;">
           ${hotel.phones.map((ph) => link(ph, telHref(ph), "#ffffff")).join(" · ")}<br>
           ${link("WhatsApp", `https://wa.me/${hotel.whatsapp}`, "#ffffff")} · ${link(hotel.email, `mailto:${hotel.email}`, "#ffffff")}<br>
+          ${hotel.socials.map((s) => link(s.name, s.url, "#ffffff")).join(" · ")}<br>
           ${link(SITE.replace(/^https?:\/\//, ""), `${SITE}${en ? "/en" : ""}`, "#ffffff")}
         </p>
       </td></tr>

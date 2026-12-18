@@ -16,10 +16,10 @@ const T = {
     good: "Bon à savoir",
     facts: [
       `Arrivée dès ${hotel.checkIn}, départ avant ${hotel.checkOut}`,
-      "Petit-déjeuner offert de 7 h à 10 h",
+      "Petit-déjeuner offert de 7 h à 11 h",
       "Restaurant ouvert de 7 h à 23 h",
       "Parking et navette aéroport gratuits",
-      "Bar sur le rooftop, ascenseur",
+      "Bar sur le rooftop de 18 h à 23 h, ascenseur",
       `−${hotel.longStayDiscount} % dès ${hotel.longStayNights} nuits`,
     ],
     legal: "Mentions légales",
@@ -35,10 +35,10 @@ const T = {
     good: "Good to know",
     facts: [
       "Check-in from 1 pm, check-out by noon",
-      "Free breakfast from 7 to 10 am",
+      "Free breakfast from 7 to 11 am",
       "Restaurant open from 7 am to 11 pm",
       "Free parking and airport shuttle",
-      "Rooftop bar, lift",
+      "Rooftop bar from 6 to 11 pm, lift",
       `${hotel.longStayDiscount}% off from ${hotel.longStayNights} nights`,
     ],
     legal: "Legal notice",
@@ -75,6 +75,9 @@ export default async function Footer() {
               ))}
               <li><a href={`https://wa.me/${hotel.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
               <li><a href={`mailto:${hotel.email}`}>{hotel.email}</a></li>
+              {hotel.socials.map((s) => (
+                <li key={s.name}><a href={s.url} target="_blank" rel="noopener noreferrer me">{s.name}</a></li>
+              ))}
             </ul>
           </div>
           <div>
