@@ -13,6 +13,7 @@ import { isHuman, tooMany } from "@/lib/guard";
 import { refToken } from "@/lib/auth";
 import { href, type Lang } from "@/lib/i18n";
 import { getLang } from "@/lib/lang";
+import { EVENT_EN, quoteMail, quoteText } from "@/lib/quote-mail";
 
 const EN: Record<string, string> = {
   "La vérification anti-robot n’a pas abouti. Cochez la case puis renvoyez le formulaire.": "The anti-robot check did not go through. Tick the box and send the form again.",
@@ -299,6 +300,7 @@ const messageSchema = z.object({
   phone: z.string().trim().max(40).default(""),
   message: z.string().trim().min(10, "Votre message est un peu court").max(3000),
   event_type: z.string().trim().max(60).default(""),
+  venue: z.string().trim().max(60).default(""),
   event_date: z.string().trim().max(10).default(""),
   guests: z.coerce.number().int().min(0).max(2000).default(0),
 });
@@ -310,17 +312,29 @@ export async function sendMessage(_: FormState, fd: FormData): Promise<FormState
   if (!(await isHuman(fd))) return { error: tr(lang, robot), values };
   if (await tooMany("msg", 6, 60 * 60_000)) return { error: tr(lang, "Trop de messages en peu de temps. Réessayez plus tard ou appelez-nous."), values };
   const parsed = messageSchema.safeParse(values);
-  if (!parsed.success) return fail(parsed.error, values, lang);
+  const noPhone = values.kind === "event" && (values.phone || "").trim().length < 6;
+  if (!parsed.success || noPhone) {
+    const out: FormState = parsed.success ? { error: tr(lang, "Certains champs sont à corriger."), fields: {}, values } : fail(parsed.error, values, lang);
+    if (noPhone) out.fields = { ...out.fields, phone: tr(lang, "Un numéro nous aide à vous rappeler vite") };
+    return out;
+  }
   const d = parsed.data;
-  if (d.kind === "event" && d.phone.length < 6) return { error: tr(lang, "Certains champs sont à corriger."), fields: { phone: tr(lang, "Un numéro nous aide à vous rappeler vite") }, values };
   await run(
     `INSERT INTO messages (kind,subject,name,email,phone,message,event_type,event_date,guests) VALUES (?,?,?,?,?,?,?,?,?)`,
-    [d.kind, d.subject, d.name, d.email, d.phone, d.message, d.event_type, d.event_date, d.guests],
+    [d.kind, d.subject, d.name, d.email, d.phone, d.venue ? `Salle souhaitée : ${d.venue}\n\n${d.message}` : d.message, d.event_type, d.event_date, d.guests],
   );
   const title = d.kind === "event" ? `Demande de devis · ${d.event_type || "événement"}` : `Message · ${d.subject || "contact"}`;
-  await notifyHotel(
+  if (d.kind === "event") await sendMail({
+    to: d.email,
+    subject: lang === "en"
+      ? `Quote request received: ${EVENT_EN[d.event_type] ?? d.event_type} · Demande de devis reçue : ${d.event_type}`
+      : `Demande de devis reçue : ${d.event_type} · Quote request received: ${EVENT_EN[d.event_type] ?? d.event_type}`,
+    text: lang === "en" ? `${quoteText(d, "en")}\n\n----- Version française -----\n\n${quoteText(d, "fr")}` : `${quoteText(d, "fr")}\n\n----- English version -----\n\n${quoteText(d, "en")}`,
+    html: bilingual(lang, (l) => quoteMail(d, l)),
+  });
+  const hotelCopy = () => notifyHotel(
     title,
-    `${lang === "en" ? "Message en anglais\n" : ""}${d.name}\n${d.email}\n${d.phone}\n${d.kind === "event" ? `Événement : ${d.event_type}, le ${d.event_date || "?"}, ${d.guests || "?"} invités\n` : ""}\n${d.message}`,
+    `${lang === "en" ? "Message en anglais\n" : ""}${d.name}\n${d.email}\n${d.phone}\n${d.kind === "event" ? `Événement : ${d.event_type}, le ${d.event_date || "?"}, ${d.guests || "?"} invités${d.venue ? `, salle : ${d.venue}` : ""}\n` : ""}\n${d.message}`,
     d.email,
     emailHtml({
       lang: "fr",
@@ -330,6 +344,7 @@ export async function sendMessage(_: FormState, fd: FormData): Promise<FormState
         ["Objet", d.kind === "event" ? d.event_type || "Événement" : d.subject || "Contact"],
         ["Date de l’événement", d.kind === "event" && isISODate(d.event_date) ? longDate(d.event_date, "fr") : false],
         ["Invités", d.kind === "event" && d.guests ? String(d.guests) : false],
+        ["Salle souhaitée", d.kind === "event" && d.venue ? d.venue : false],
         ["Nom", d.name],
         ["E-mail", mailto(d.email)],
         ["Téléphone", d.phone ? tel(d.phone) : false],
@@ -342,5 +357,7 @@ export async function sendMessage(_: FormState, fd: FormData): Promise<FormState
       ] as Button[],
     }),
   );
+  if (d.kind === "event") after(() => hotelCopy().catch((err) => console.error("[mail] copie hôtel", err?.code ?? err)));
+  else await hotelCopy();
   return { ok: true };
 }

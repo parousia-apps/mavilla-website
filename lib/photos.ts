@@ -20,7 +20,7 @@ export const isCustomPhoto = (url: string) => isBlob(url) || isLocal(url);
 
 export async function savePhoto(name: string, bytes: Uint8Array, ext: string) {
   const file = `catalogue/${name}-${randomUUID().slice(0, 8)}.${ext}`;
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
     const r = await put(file, Buffer.from(bytes), { access: "public", contentType: ext === "jpg" ? "image/jpeg" : `image/${ext}` });
     return r.url;
   }

@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import PageHero from "@/components/PageHero";
-import MessageForm from "@/components/MessageForm";
+import EventForm from "@/components/EventForm";
 import Wave from "@/components/Wave";
 import { getLang } from "@/lib/lang";
-import { fcfa } from "@/lib/hotel";
+import { fcfa, venues } from "@/lib/hotel";
 import { alternates } from "@/lib/seo";
 import s from "../pages.module.css";
 
-const VENUES = [
-  { name: "Salle Prestige", price: 350000 },
-  { name: "Salle Amazone", price: 250000 },
-  { name: "Salle Royale", price: 250000 },
-  { name: "Salle Vision", price: 150000 },
-  { name: "Rooftop", price: 150000 },
-  { name: "Salle ABS", price: 50000 },
-];
+const VENUES = venues;
 const priceOf = (name: string) => VENUES.find((v) => v.name === name)?.price;
 
 const T = {
@@ -144,7 +137,7 @@ export default async function Salles({ searchParams }: Props) {
               {t.formText}
             </p>
           </div>
-          <MessageForm kind="event" defaultEvent={ev} />
+          <EventForm defaultEvent={ev} />
         </div>
       </section>
     </>

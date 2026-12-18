@@ -96,3 +96,32 @@
   .gallery > div { grid-column: 1 / -1 !important; margin-top: 0 !important; aspect-ratio: 4 / 3 !important; }
 }
 @media (prefers-reduced-motion: reduce) { .roomRowImg img { transition: none; } .faq summary::after { transition: none; } .venueLine { animation: none; } .venueName { transition: none; } .faq p { animation: none; } }
+
+.eventForm { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-7); background: var(--white); padding: clamp(20px, 4vw, 48px); border: 1px solid var(--line); border-top: 6px solid var(--accent); }
+.step { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--s-5); animation: step-in .7s var(--ease) both; animation-delay: calc(var(--i) * 120ms + 100ms); }
+.step :global(.grid-2) { align-items: start; }
+.step + .step { padding-top: var(--s-7); border-top: 1px solid var(--line); }
+.step legend { float: left; width: 100%; padding: 0; margin: 0; display: flex; align-items: center; gap: var(--s-3); font-family: var(--f-display); font-size: var(--t-xl); line-height: 1.1; }
+.stepNum { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--white); font-family: var(--f-body); font-size: var(--t-sm); font-weight: 600; }
+@keyframes step-in { from { opacity: 0; transform: translateY(24px); } }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { position: relative; cursor: pointer; }
+.chip input, .venueCard input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip span { display: block; padding: 10px 18px; border: 1px solid var(--line); border-radius: var(--r-pill); font-size: var(--t-sm); transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease); }
+.chip:hover span { border-color: var(--text); }
+.chip input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--on-ink); transform: translateY(-2px); }
+.chip input:focus-visible + span, .venueCard:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.venuePick { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.venueCard { position: relative; display: grid; gap: 4px; align-content: start; padding: var(--s-4); border: 1px solid var(--line); cursor: pointer; overflow: hidden; isolation: isolate; transition: border-color .25s var(--ease), color .35s var(--ease); }
+.venueCard::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); transform: scaleY(0); transform-origin: bottom; transition: transform .45s var(--ease-lux); }
+.venueCard:hover { border-color: var(--text); }
+.venueCard:has(input:checked) { color: var(--on-ink); border-color: var(--ink); }
+.venueCard:has(input:checked)::before { transform: scaleY(1); }
+.venueCard strong { font-family: var(--f-display); font-size: var(--t-lg); font-weight: 500; line-height: 1.15; }
+.venueCard span { font-size: var(--t-sm); color: var(--text-muted); transition: color .35s var(--ease); }
+.venueCard:has(input:checked) span { color: var(--accent-on-ink); }
+.venueUnsure { grid-column: 1 / -1; border-style: dashed; }
+.eventSubmit { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-5); }
+.eventSubmit .btn { min-width: 240px; }
+@media (max-width: 520px) { .venuePick { grid-template-columns: 1fr 1fr; } .eventSubmit .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .step { animation: none; } .chip span, .venueCard, .venueCard::before, .venueCard span { transition: none; } .chip input:checked + span { transform: none; } }

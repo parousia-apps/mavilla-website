@@ -36,3 +36,12 @@ export const nav = [
   { href: "/visite", fr: "Visite", en: "Virtual tour" },
   { href: "/contact", fr: "Contact", en: "Contact" },
 ];
+
+export const venues = [
+  { name: "Salle Prestige", price: 350000 },
+  { name: "Salle Amazone", price: 250000 },
+  { name: "Salle Royale", price: 250000 },
+  { name: "Salle Vision", price: 150000 },
+  { name: "Rooftop", price: 150000 },
+  { name: "Salle ABS", price: 50000 },
+];

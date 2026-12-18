@@ -14,7 +14,7 @@ const eventTypes = [["Mariage", "Wedding"], ["Anniversaire", "Birthday"], ["Sém
 const T = {
   fr: {
     thanks: "Message bien reçu.",
-    eventOk: "Nous préparons une proposition et vous rappelons sous 24 heures ouvrées.",
+    eventOk: "Nous préparons une proposition et vous rappelons sous 24 heures.",
     contactOk: "L’équipe vous répond par e-mail ou par téléphone, en général dans la journée.",
     type: "Type d’événement",
     date: "Date souhaitée",
@@ -33,7 +33,7 @@ const T = {
   },
   en: {
     thanks: "Message received.",
-    eventOk: "We are preparing a proposal and will call you back within one working day.",
+    eventOk: "We are preparing a proposal and will call you back within 24 hours.",
     contactOk: "The team will reply by email or phone, usually the same day.",
     type: "Type of event",
     date: "Preferred date",
