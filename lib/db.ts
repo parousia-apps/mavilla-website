@@ -142,6 +142,14 @@ async function migrate() {
   const done = await exec("SELECT to_regclass('public.rate_hits') IS NOT NULL AS ok");
   if (!done.rows[0].ok) await createAndSeed();
   await addEnglish();
+  await addBookingLang();
+}
+
+async function addBookingLang() {
+  const has = await exec("SELECT 1 FROM information_schema.columns WHERE table_name = 'bookings' AND column_name = 'lang'");
+  if (!has.rows.length) await exec("ALTER TABLE bookings ADD COLUMN IF NOT EXISTS lang TEXT NOT NULL DEFAULT 'fr'");
+  const tour = await exec("SELECT 1 FROM information_schema.columns WHERE table_name = 'tour_bookings' AND column_name = 'lang'");
+  if (!tour.rows.length) await exec("ALTER TABLE tour_bookings ADD COLUMN IF NOT EXISTS lang TEXT NOT NULL DEFAULT 'fr'");
 }
 
 async function addEnglish() {

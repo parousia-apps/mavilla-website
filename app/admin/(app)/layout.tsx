@@ -20,20 +20,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className={s.shell}>
       <aside className={s.side}>
-        <Link href="/admin" className={s.brand}>
+        <Link href="/" className={s.brand} aria-label="Retour à l’accueil du site">
           <Image src="/images/logo-mavilla.png" alt="" width={40} height={40} />
           <span>
             <strong>Mavilla</strong>
             <small>Espace hôtel</small>
           </span>
         </Link>
-        <AdminNav counts={{ b: Number(c?.b ?? 0), t: Number(c?.t ?? 0), m: Number(c?.m ?? 0) }} />
-        <div className={s.sideFoot}>
-          <Link href="/" target="_blank">Voir le site</Link>
-          <form action={logout}>
-            <button type="submit">Se déconnecter</button>
-          </form>
-        </div>
+        <AdminNav counts={{ b: Number(c?.b ?? 0), t: Number(c?.t ?? 0), m: Number(c?.m ?? 0) }}>
+          <div className={s.sideFoot}>
+            <Link href="/" target="_blank">Voir le site</Link>
+            <form action={logout}>
+              <button type="submit">Se déconnecter</button>
+            </form>
+          </div>
+        </AdminNav>
       </aside>
       <main className={s.main}>{children}</main>
     </div>

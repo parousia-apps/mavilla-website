@@ -2,8 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { unstable_isUnrecognizedActionError } from "next/navigation";
+import { RESTORE } from "@/components/FormRescue";
 
 const KEY = "mavilla-reloaded-at";
+
+const reload = () => {
+  try { sessionStorage.setItem(RESTORE, "1"); } catch {}
+  window.location.reload();
+};
 
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   const stale = unstable_isUnrecognizedActionError(error);
@@ -17,7 +23,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     // garde-fou : un seul rechargement automatique toutes les 30 s, pour ne jamais boucler
     if (Date.now() - last < 30_000) return setReloading(false);
     sessionStorage.setItem(KEY, String(Date.now()));
-    window.location.reload();
+    reload();
   }, [stale]);
 
   return (
@@ -36,7 +42,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
                   : en ? "A temporary problem interrupted it. Try again in a moment." : "Un incident passager l’a interrompue. Réessayez dans un instant."}
               </p>
               <button
-                onClick={() => (stale ? window.location.reload() : retry())}
+                onClick={() => (stale ? reload() : retry())}
                 style={{ background: "#fff", color: "#4a0d16", border: 0, padding: "14px 28px", fontSize: 16, cursor: "pointer", minHeight: 44 }}
               >
                 {en ? "Reload the page" : "Recharger la page"}

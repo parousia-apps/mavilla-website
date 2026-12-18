@@ -3,7 +3,9 @@ import { requireAdmin } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { getTours, type TourBooking } from "@/lib/data";
 import { fcfa } from "@/lib/hotel";
-import { Status, StatusButtons, shortDate, stamp } from "../ui";
+import { InternalNote, Status, StatusButtons, shortDate, stamp } from "../ui";
+import WriteToClient from "../WriteToClient";
+import DeleteRequest from "../DeleteRequest";
 import s from "../../admin.module.css";
 
 export const metadata: Metadata = { title: "Circuits" };
@@ -60,7 +62,12 @@ export default async function Circuits() {
                     <td className="num" data-label="Personnes">{t.people}</td>
                     <td className="num" data-label="Total">{fcfa(t.total)}{t.discount > 0 && <div className="muted">package −{fcfa(t.discount)}</div>}</td>
                     <td><Status value={t.status} /></td>
-                    <td><StatusButtons id={t.id} status={t.status} kind="tour" /></td>
+                    <td>
+                      <StatusButtons id={t.id} status={t.status} kind="tour" email={t.email} />
+                      <InternalNote id={t.id} kind="tour" note={t.admin_note} />
+                      <WriteToClient id={t.id} kind="tour" name={t.name} />
+                      <DeleteRequest id={t.id} kind="tour" label={`${t.ref}, ${t.name}`} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -38,7 +38,7 @@ export default async function Dashboard() {
           <h1>Bonjour</h1>
           <p>{new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Porto-Novo" })}</p>
         </div>
-        <Link href="/admin/reservations#nouvelle" className="btn btn-sm">Saisir une réservation</Link>
+        <Link href="/admin/reservations?saisir=1#nouvelle" className="btn btn-sm">Saisir une réservation</Link>
       </div>
 
       <div className={s.kpis}>
@@ -78,8 +78,14 @@ export default async function Dashboard() {
                       <td>
                         {b.room_name}
                         <div className="muted num">{shortDate(b.check_in)} → {shortDate(b.check_out)}</div>
+                        {b.admin_note && (
+                          <div className={s.noteCard}>
+                            <strong>Note interne</strong>
+                            <p>{b.admin_note}</p>
+                          </div>
+                        )}
                       </td>
-                      <td><StatusButtons id={b.id} status={b.status} kind="room" /></td>
+                      <td><StatusButtons id={b.id} status={b.status} kind="room" email={b.email} /></td>
                     </tr>
                   ))}
                 </tbody>

@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { all } from "@/lib/db";
 import type { Message } from "@/lib/data";
 import { Status, MessageButtons, shortDate, stamp } from "../ui";
+import DeleteRequest from "../DeleteRequest";
 import s from "../../admin.module.css";
 
 export const metadata: Metadata = { title: "Messages et devis" };
@@ -56,6 +57,7 @@ export default async function Messages({ searchParams }: Props) {
               {m.phone && <a className={s.mini} style={{ display: "inline-flex", alignItems: "center" }} href={`tel:${m.phone.replace(/\s/g, "")}`}>Appeler {m.phone}</a>}
               {m.phone && <a className={s.mini} style={{ display: "inline-flex", alignItems: "center" }} href={`https://wa.me/${m.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
               <MessageButtons id={m.id} status={m.status} />
+              <DeleteRequest id={m.id} kind="message" label={m.name} />
             </div>
           </article>
         ))}

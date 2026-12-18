@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { all } from "@/lib/db";
+import { all, one } from "@/lib/db";
 import { getRooms, type Booking } from "@/lib/data";
 import { fcfa } from "@/lib/hotel";
 import { todayISO } from "@/lib/pricing";
-import { setBookingNote } from "../../actions";
-import { Status, StatusButtons, shortDate, stamp } from "../ui";
+import { InternalNote, Pager, Status, StatusButtons, shortDate, stamp } from "../ui";
+import WriteToClient from "../WriteToClient";
+import DeleteRequest from "../DeleteRequest";
 import ManualBooking from "./ManualBooking";
 import s from "../../admin.module.css";
 
@@ -20,11 +21,13 @@ const filters = [
   { v: "cancelled", label: "Annulées" },
 ];
 
-type Props = { searchParams: Promise<{ statut?: string; q?: string }> };
+type Props = { searchParams: Promise<{ statut?: string; q?: string; page?: string; saisir?: string }> };
+
+const PER_PAGE = 20;
 
 export default async function Reservations({ searchParams }: Props) {
   await requireAdmin();
-  const { statut = "", q = "" } = await searchParams;
+  const { statut = "", q = "", page: rawPage = "1", saisir } = await searchParams;
   const where: string[] = [];
   const args: string[] = [];
   if (filters.some((f) => f.v === statut) && statut) {
@@ -36,11 +39,15 @@ export default async function Reservations({ searchParams }: Props) {
     const like = `%${q.trim()}%`;
     args.push(like, like, like, like);
   }
+  const filter = where.length ? "WHERE " + where.join(" AND ") : "";
+  const count = Number((await one<{ n: number }>(`SELECT COUNT(*) AS n FROM bookings b ${filter}`, args))?.n ?? 0);
+  const pages = Math.max(1, Math.ceil(count / PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(rawPage, 10) || 1));
   const [rows, rooms] = await Promise.all([
     all<Booking>(
       `SELECT b.*, r.name AS room_name FROM bookings b JOIN rooms r ON r.id = b.room_id
-       ${where.length ? "WHERE " + where.join(" AND ") : ""}
-       ORDER BY CASE b.status WHEN 'pending' THEN 0 ELSE 1 END, b.check_in DESC LIMIT 300`,
+       ${filter}
+       ORDER BY CASE b.status WHEN 'pending' THEN 0 ELSE 1 END, b.check_in DESC, b.id DESC LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`,
       args,
     ),
     getRooms(true),
@@ -51,7 +58,7 @@ export default async function Reservations({ searchParams }: Props) {
       <div className={s.head}>
         <div>
           <h1>Réservations</h1>
-          <p>{rows.length} résultat{rows.length > 1 ? "s" : ""}. Confirmez chaque demande après avoir appelé le client.</p>
+          <p>{count} résultat{count > 1 ? "s" : ""}{pages > 1 ? `, page ${page} sur ${pages}` : ""}. Confirmez chaque demande après avoir appelé le client.</p>
         </div>
         <form className={s.row} role="search">
           {statut && <input type="hidden" name="statut" value={statut} />}
@@ -60,6 +67,14 @@ export default async function Reservations({ searchParams }: Props) {
           <button className="btn btn-sm" type="submit">Rechercher</button>
         </form>
       </div>
+
+      <details className={s.newBooking} id="nouvelle" open={saisir === "1"}>
+        <summary className="btn btn-sm">Saisir une réservation</summary>
+        <section className={s.panel}>
+          <h2>Réservation prise au téléphone ou au comptoir</h2>
+          <ManualBooking rooms={rooms.filter((r) => r.active).map((r) => ({ id: r.id, name: r.name }))} today={todayISO()} />
+        </section>
+      </details>
 
       <nav className={s.filters} aria-label="Filtrer par statut" style={{ marginBottom: 20 }}>
         {filters.map((f) => (
@@ -111,7 +126,7 @@ export default async function Reservations({ searchParams }: Props) {
                     </td>
                     <td><Status value={b.status} /></td>
                     <td>
-                      <StatusButtons id={b.id} status={b.status} kind="room" />
+                      <StatusButtons id={b.id} status={b.status} kind="room" email={b.email} />
                       {(b.notes || b.arrival_time || b.airport_pickup || b.country) ? (
                         <details className={s.details}>
                           <summary>Détails du client</summary>
@@ -122,11 +137,9 @@ export default async function Reservations({ searchParams }: Props) {
                           </p>
                         </details>
                       ) : null}
-                      <form action={setBookingNote} className={s.note}>
-                        <input type="hidden" name="id" value={b.id} />
-                        <input name="note" defaultValue={b.admin_note} placeholder="Note interne" aria-label={`Note interne pour ${b.ref}`} />
-                        <button className={s.mini} type="submit">OK</button>
-                      </form>
+                      <InternalNote id={b.id} kind="room" note={b.admin_note} />
+                      {b.email !== "—" && <WriteToClient id={b.id} kind="room" name={b.name} />}
+                      <DeleteRequest id={b.id} kind="room" label={`${b.ref}, ${b.name}`} />
                     </td>
                   </tr>
                 ))}
@@ -134,12 +147,9 @@ export default async function Reservations({ searchParams }: Props) {
             </table>
           </div>
         )}
+        <Pager page={page} pages={pages} params={{ statut, q }} />
       </section>
 
-      <section className={s.panel} id="nouvelle" style={{ marginTop: 24 }}>
-        <h2>Saisir une réservation (téléphone, comptoir)</h2>
-        <ManualBooking rooms={rooms.filter((r) => r.active).map((r) => ({ id: r.id, name: r.name }))} today={todayISO()} />
-      </section>
     </>
   );
 }

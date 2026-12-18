@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { locked, run } from "@/lib/db";
 import { availability, getTours, roomFree, roomFreeArgs, type Room } from "@/lib/data";
-import { isISODate, makeRef, nightsBetween, roomQuote, todayISO, tourQuote, frDate } from "@/lib/pricing";
+import { isISODate, makeRef, nightsBetween, roomQuote, todayISO, tourQuote, frDate, longDate } from "@/lib/pricing";
 import { fcfa, hotel } from "@/lib/hotel";
 import { notifyHotel, sendMail } from "@/lib/mail";
+import { emailHtml, mailto, site, tel, whatsappHref, type Button } from "@/lib/email";
 import { isHuman, tooMany } from "@/lib/guard";
 import { refToken } from "@/lib/auth";
 import { href, type Lang } from "@/lib/i18n";
@@ -97,9 +98,9 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
   const ref = makeRef("MV");
   const saved = await locked(room.id, (exec) =>
     exec(
-      `INSERT INTO bookings (ref,room_id,check_in,check_out,guests,nights,unit_price,discount,total,name,email,phone,country,arrival_time,airport_pickup,notes)
-       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${roomFree}`,
-      [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email, d.phone, d.country, d.arrival_time, d.airport_pickup ? 1 : 0, d.notes, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
+      `INSERT INTO bookings (ref,room_id,check_in,check_out,guests,nights,unit_price,discount,total,name,email,phone,country,arrival_time,airport_pickup,notes,lang)
+       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${roomFree}`,
+      [ref, room.id, d.check_in, d.check_out, d.guests, nights, room.price, q.discount, q.total, d.name, d.email, d.phone, d.country, d.arrival_time, d.airport_pickup ? 1 : 0, d.notes, lang, ...roomFreeArgs(room.id, d.check_in, d.check_out)],
     ),
   );
   if (!saved.rowsAffected) return { error: en ? `The last ${room.name} has just been booked. Choose another room or other dates.` : `La dernière ${room.name} vient d’être réservée. Choisissez une autre chambre ou d’autres dates.`, values };
@@ -114,18 +115,76 @@ export async function bookRoom(_: FormState, fd: FormData): Promise<FormState> {
     `Nouvelle réservation ${ref} · ${room.name}`,
     `${summary}${en ? "\nClient anglophone" : ""}\n\nClient : ${d.name}\n${d.email}\n${d.phone}\n${d.country}\nHeure d’arrivée : ${d.arrival_time || "non précisée"}\nNavette aéroport : ${d.airport_pickup ? "oui" : "non"}\n\n${d.notes}`,
     d.email,
+    emailHtml({
+      lang: "fr",
+      preheader: `${room.name}, du ${frDate(d.check_in)} au ${frDate(d.check_out)}, ${d.name}`,
+      title: "Nouvelle réservation",
+      reference: ref,
+      rows: [
+        ["Chambre", room.name],
+        ["Arrivée", longDate(d.check_in, "fr")],
+        ["Départ", longDate(d.check_out, "fr")],
+        ["Séjour", `${nights} nuit${nights > 1 ? "s" : ""}, ${d.guests} personne${d.guests > 1 ? "s" : ""}`],
+        ["Client", d.name],
+        ["E-mail", mailto(d.email)],
+        ["Téléphone", tel(d.phone)],
+        ["Pays", d.country],
+        ["Heure d’arrivée", d.arrival_time || "Non précisée"],
+        ["Navette aéroport", d.airport_pickup ? "Oui, à prévoir" : "Non"],
+        ["Langue", en ? "Anglais" : "Français"],
+      ],
+      total: ["Total estimé", fcfa(q.total), q.discount ? `Remise long séjour de ${fcfa(q.discount)} incluse` : "Petit-déjeuner compris"],
+      quote: d.notes ? { label: "Demande du client", text: d.notes } : undefined,
+      buttons: [
+        { label: "Ouvrir le back office", href: `${site}/admin/reservations`, primary: true },
+        ...(whatsappHref(d.phone) ? [{ label: "Écrire au client sur WhatsApp", href: whatsappHref(d.phone) }] : []),
+      ] as Button[],
+    }),
   );
+  const guestBookingHtml = (l: Lang) =>
+    emailHtml({
+      lang: l,
+      preheader: l === "en" ? `${room.name}, ${longDate(d.check_in, "en")} to ${longDate(d.check_out, "en")}` : `${room.name}, du ${longDate(d.check_in, "fr")} au ${longDate(d.check_out, "fr")}`,
+      title: l === "en" ? "We have received your booking request" : "Nous avons bien reçu votre demande",
+      reference: ref,
+      greeting: l === "en" ? `Hello ${d.name},` : `Bonjour ${d.name},`,
+      paragraphs: [
+        l === "en"
+          ? "Thank you for choosing Hôtel Mavilla. Here is the summary of your request. The reception will confirm your room by phone or email very soon."
+          : "Merci d’avoir choisi l’Hôtel Mavilla. Voici le récapitulatif de votre demande. La réception vous confirme la chambre très vite, par téléphone ou par e-mail.",
+      ],
+      rows: [
+        [l === "en" ? "Room" : "Chambre", room.name],
+        [l === "en" ? "Check-in" : "Arrivée", `${longDate(d.check_in, l)}, ${l === "en" ? "from" : "dès"} ${l === "en" ? hotel.checkIn.replace(" h", ":00") : hotel.checkIn}`],
+        [l === "en" ? "Check-out" : "Départ", `${longDate(d.check_out, l)}, ${l === "en" ? "by" : "avant"} ${l === "en" ? hotel.checkOut.replace(" h", ":00") : hotel.checkOut}`],
+        [l === "en" ? "Stay" : "Séjour", l === "en" ? `${nights} night${nights > 1 ? "s" : ""}, ${d.guests} guest${d.guests > 1 ? "s" : ""}` : `${nights} nuit${nights > 1 ? "s" : ""}, ${d.guests} personne${d.guests > 1 ? "s" : ""}`],
+        [l === "en" ? "Airport shuttle" : "Navette aéroport", d.airport_pickup ? (l === "en" ? "Yes, free of charge" : "Oui, offerte") : false],
+      ],
+      total: [
+        l === "en" ? "Estimated total" : "Total estimé",
+        fcfa(q.total),
+        q.discount ? (l === "en" ? `Long-stay discount of ${fcfa(q.discount)} included` : `Remise long séjour de ${fcfa(q.discount)} incluse`) : l === "en" ? "Breakfast included" : "Petit-déjeuner compris",
+      ],
+      quote: d.notes ? { label: l === "en" ? "Your request" : "Votre demande", text: d.notes } : undefined,
+      buttons: [
+        { label: l === "en" ? "Message us on WhatsApp" : "Nous écrire sur WhatsApp", href: `https://wa.me/${hotel.whatsapp}`, primary: true },
+        { label: l === "en" ? "Directions" : "Itinéraire", href: hotel.mapsUrl },
+      ],
+      closing: [l === "en" ? "No online payment: you pay at the hotel on arrival.\nSee you soon in Cotonou," : "Aucun paiement en ligne : vous réglez sur place, à l’arrivée.\nÀ très bientôt à Cotonou,", "L’équipe de l’Hôtel Mavilla"],
+    });
   await sendMail(
     en
       ? {
           to: d.email,
           subject: `Your booking request ${ref} · Hôtel Mavilla`,
           text: `Hello ${d.name},\n\nWe have received your request:\n\nReference: ${ref}\nRoom: ${room.name}\nFrom ${d.check_in} to ${d.check_out} (${nights} night${nights > 1 ? "s" : ""}), ${d.guests} guest${d.guests > 1 ? "s" : ""}\nEstimated total: ${fcfa(q.total)}, breakfast included\n\nThe hotel will confirm your room by phone or email. Payment is made at the hotel.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
+          html: guestBookingHtml("en"),
         }
       : {
           to: d.email,
           subject: `Votre demande de réservation ${ref} · Hôtel Mavilla`,
           text: `Bonjour ${d.name},\n\nNous avons bien reçu votre demande :\n\n${summary}\n\nL’hôtel vous confirme la chambre par téléphone ou par e-mail. Le règlement se fait sur place.\n\nHôtel Mavilla, ${hotel.address}\n${hotel.phones.join(" · ")}`,
+          html: guestBookingHtml("fr"),
         },
   );
 
@@ -161,20 +220,70 @@ export async function bookTour(_: FormState, fd: FormData): Promise<FormState> {
   const q = tourQuote(chosen.map((t) => t.price), d.people);
   const ref = makeRef("TR");
   await run(
-    `INSERT INTO tour_bookings (ref,tour_ids,date,people,subtotal,discount,total,pickup,language,name,email,phone,notes)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    [ref, JSON.stringify(chosen.map((t) => t.id)), d.date, d.people, q.subtotal, q.discount, q.total, d.pickup, d.language, d.name, d.email, d.phone, d.notes],
+    `INSERT INTO tour_bookings (ref,tour_ids,date,people,subtotal,discount,total,pickup,language,name,email,phone,notes,lang)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [ref, JSON.stringify(chosen.map((t) => t.id)), d.date, d.people, q.subtotal, q.discount, q.total, d.pickup, d.language, d.name, d.email, d.phone, d.notes, lang],
   );
   const summary = `Référence : ${ref}\nÉtapes : ${chosen.map((t) => t.region).join(", ")}\nDate : ${frDate(d.date)}\nPersonnes : ${d.people}\nTotal indicatif : ${fcfa(q.total)}`;
-  await notifyHotel(`Circuit ${ref} · ${chosen.map((t) => t.region).join(", ")}`, `${summary}\n\n${d.name}\n${d.email}\n${d.phone}\nLangue : ${d.language}\n\n${d.notes}`, d.email);
+  const stops = chosen.map((t) => t.region).join(", ");
+  await notifyHotel(
+    `Circuit ${ref} · ${stops}`,
+    `${summary}\n\n${d.name}\n${d.email}\n${d.phone}\nLangue : ${d.language}\n\n${d.notes}`,
+    d.email,
+    emailHtml({
+      lang: "fr",
+      preheader: `${stops}, le ${frDate(d.date)}, ${d.people} personne${d.people > 1 ? "s" : ""}`,
+      title: "Nouvelle demande de circuit",
+      reference: ref,
+      rows: [
+        ["Étapes", stops],
+        ["Date", longDate(d.date, "fr")],
+        ["Personnes", String(d.people)],
+        ["Départ", d.pickup === "hotel" ? "Depuis l’hôtel" : "Autre lieu, à convenir"],
+        ["Langue du guide", d.language === "en" ? "Anglais" : "Français"],
+        ["Client", d.name],
+        ["E-mail", mailto(d.email)],
+        ["Téléphone", tel(d.phone)],
+      ],
+      total: ["Total indicatif", fcfa(q.total), q.discount ? `Remise forfait de ${fcfa(q.discount)} incluse` : undefined],
+      quote: d.notes ? { label: "Message du client", text: d.notes } : undefined,
+      buttons: [
+        { label: "Ouvrir le back office", href: `${site}/admin/circuits`, primary: true },
+        ...(whatsappHref(d.phone) ? [{ label: "Écrire au client sur WhatsApp", href: whatsappHref(d.phone) }] : []),
+      ] as Button[],
+    }),
+  );
+  const guestTourHtml = (l: Lang) =>
+    emailHtml({
+      lang: l,
+      preheader: l === "en" ? `${stops}, ${longDate(d.date, "en")}` : `${stops}, le ${longDate(d.date, "fr")}`,
+      title: l === "en" ? "Your tour request is on its way" : "Votre demande de circuit est bien partie",
+      reference: ref,
+      greeting: l === "en" ? `Hello ${d.name},` : `Bonjour ${d.name},`,
+      paragraphs: [
+        l === "en"
+          ? "Thank you for your tour request. Our team will contact you to set the departure time and confirm the price."
+          : "Merci pour votre demande. Notre équipe vous recontacte pour fixer l’heure de départ et confirmer le tarif.",
+      ],
+      rows: [
+        [l === "en" ? "Stops" : "Étapes", stops],
+        ["Date", longDate(d.date, l)],
+        [l === "en" ? "Guests" : "Personnes", String(d.people)],
+      ],
+      total: [l === "en" ? "Indicative total" : "Total indicatif", fcfa(q.total), q.discount ? (l === "en" ? `Package discount of ${fcfa(q.discount)} included` : `Remise forfait de ${fcfa(q.discount)} incluse`) : undefined],
+      buttons: [{ label: l === "en" ? "Message us on WhatsApp" : "Nous écrire sur WhatsApp", href: `https://wa.me/${hotel.whatsapp}`, primary: true }],
+      closing: [l === "en" ? "See you soon," : "À très bientôt,", "Hôtel Mavilla Tourisme"],
+    });
   await sendMail(lang === "en" ? {
     to: d.email,
     subject: `Your tour ${ref} · Hôtel Mavilla`,
     text: `Hello ${d.name},\n\nThank you for your tour request:\n\nReference: ${ref}\nStops: ${chosen.map((t) => t.region).join(", ")}\nDate: ${d.date}\nGuests: ${d.people}\nIndicative total: ${fcfa(q.total)}\n\nOur team will contact you to set the departure time and confirm the price.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`,
+    html: guestTourHtml("en"),
   } : {
     to: d.email,
     subject: `Votre circuit ${ref} · Hôtel Mavilla`,
     text: `Bonjour ${d.name},\n\nMerci pour votre demande de circuit :\n\n${summary}\n\nNotre équipe vous recontacte pour fixer l’heure de départ et confirmer le tarif.\n\nHôtel Mavilla Tourisme\n${hotel.phones.join(" · ")}`,
+    html: guestTourHtml("fr"),
   });
   return { ok: true, values: { ref, total: String(q.total) } };
 }
@@ -212,6 +321,25 @@ export async function sendMessage(_: FormState, fd: FormData): Promise<FormState
     title,
     `${lang === "en" ? "Message en anglais\n" : ""}${d.name}\n${d.email}\n${d.phone}\n${d.kind === "event" ? `Événement : ${d.event_type}, le ${d.event_date || "?"}, ${d.guests || "?"} invités\n` : ""}\n${d.message}`,
     d.email,
+    emailHtml({
+      lang: "fr",
+      preheader: `${d.name} : ${d.message.slice(0, 90)}`,
+      title: d.kind === "event" ? "Nouvelle demande de devis" : "Nouveau message",
+      rows: [
+        ["Objet", d.kind === "event" ? d.event_type || "Événement" : d.subject || "Contact"],
+        ["Date de l’événement", d.kind === "event" && isISODate(d.event_date) ? longDate(d.event_date, "fr") : false],
+        ["Invités", d.kind === "event" && d.guests ? String(d.guests) : false],
+        ["Nom", d.name],
+        ["E-mail", mailto(d.email)],
+        ["Téléphone", d.phone ? tel(d.phone) : false],
+        ["Langue", lang === "en" ? "Anglais" : false],
+      ],
+      quote: { label: "Message", text: d.message },
+      buttons: [
+        { label: "Répondre par e-mail", href: `mailto:${d.email}`, primary: true },
+        ...(whatsappHref(d.phone) ? [{ label: "Écrire sur WhatsApp", href: whatsappHref(d.phone) }] : []),
+      ] as Button[],
+    }),
   );
   return { ok: true };
 }

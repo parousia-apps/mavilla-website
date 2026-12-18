@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Figtree } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { getLang } from "@/lib/lang";
+import FormRescue from "@/components/FormRescue";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -59,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} className={`${cormorant.variable} ${figtree.variable}`} suppressHydrationWarning>
       <body>
         {children}
+        <FormRescue lang={lang} />
         <Analytics />
       </body>
     </html>

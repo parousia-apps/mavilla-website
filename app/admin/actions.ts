@@ -1,14 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
+import { checkOwnerCode, checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { locked, one, run } from "@/lib/db";
 import { MAX_PHOTO, isCustomPhoto, photoType, removePhoto, savePhoto } from "@/lib/photos";
 import { seedRooms, seedTours } from "@/lib/seed-data";
 import { clearHits, tooMany } from "@/lib/guard";
-import { availability, roomFree, roomFreeArgs } from "@/lib/data";
+import { availability, getTours, roomFree, roomFreeArgs, type Booking, type Status, type TourBooking } from "@/lib/data";
+import { eventOf, roomItem, sendStatusMails, tourItem } from "@/lib/status-mail";
+import { mailConfigured } from "@/lib/mail";
 import { isISODate, makeRef, nightsBetween, roomQuote } from "@/lib/pricing";
 
 
@@ -27,25 +30,92 @@ export async function logout() {
 
 const statuses = ["pending", "confirmed", "cancelled", "completed"] as const;
 
+const clientMessage = (fd: FormData) => String(fd.get("message") || "").trim().slice(0, 2000);
+
+async function roomBooking(id: number) {
+  return one<Booking>(`SELECT b.*, r.name AS room_name FROM bookings b JOIN rooms r ON r.id = b.room_id WHERE b.id = ?`, [id]);
+}
+
+async function tourBooking(id: number) {
+  const t = await one<TourBooking>(`SELECT * FROM tour_bookings WHERE id = ?`, [id]);
+  if (!t) return undefined;
+  const names = new Map((await getTours(true)).map((x) => [x.id, x.region]));
+  return tourItem(t, (JSON.parse(t.tour_ids) as number[]).map((i) => names.get(i) ?? "?").join(", "));
+}
+
 export async function setBookingStatus(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get("id"));
   const status = z.enum(statuses).parse(fd.get("status"));
-  await run(`UPDATE bookings SET status = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [status, id]);
+  const before = await roomBooking(id);
+  if (!before) return;
+  const done = await run(`UPDATE bookings SET status = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ? AND status = ?`, [status, id, before.status]);
+  const ev = done.rowsAffected === 1 && eventOf(before.status, status);
+  if (ev && fd.get("notify") !== "off") {
+    const note = clientMessage(fd);
+    after(() => sendStatusMails(ev, roomItem({ ...before, status }), note));
+  }
   revalidatePath("/admin", "layout");
 }
 
 export async function setBookingNote(fd: FormData) {
   await requireAdmin();
-  await run(`UPDATE bookings SET admin_note = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [String(fd.get("note") || "").slice(0, 1000), Number(fd.get("id"))]);
+  await run(`UPDATE bookings SET admin_note = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [String(fd.get("note") || "").trim().slice(0, 1000), Number(fd.get("id"))]);
   revalidatePath("/admin", "layout");
 }
 
 export async function setTourStatus(fd: FormData) {
   await requireAdmin();
+  const id = Number(fd.get("id"));
   const status = z.enum(statuses).parse(fd.get("status"));
-  await run(`UPDATE tour_bookings SET status = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [status, Number(fd.get("id"))]);
+  const before = await one<{ status: Status }>(`SELECT status FROM tour_bookings WHERE id = ?`, [id]);
+  if (!before) return;
+  const done = await run(`UPDATE tour_bookings SET status = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ? AND status = ?`, [status, id, before.status]);
+  const ev = done.rowsAffected === 1 && eventOf(before.status, status);
+  if (ev && fd.get("notify") !== "off") {
+    const note = clientMessage(fd);
+    const item = await tourBooking(id);
+    if (item) after(() => sendStatusMails(ev, item, note));
+  }
   revalidatePath("/admin", "layout");
+}
+
+export async function setTourNote(fd: FormData) {
+  await requireAdmin();
+  await run(`UPDATE tour_bookings SET admin_note = ?, updated_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') WHERE id = ?`, [String(fd.get("note") || "").trim().slice(0, 1000), Number(fd.get("id"))]);
+  revalidatePath("/admin", "layout");
+}
+
+type WriteState = { ok?: boolean; error?: string; message?: string; at?: number };
+
+export async function writeToClient(_: WriteState, fd: FormData): Promise<WriteState> {
+  await requireAdmin();
+  const id = Number(fd.get("id"));
+  const note = clientMessage(fd);
+  const keep = (error: string): WriteState => ({ error, message: note, at: Date.now() });
+  if (note.length < 2) return keep("Écrivez d’abord votre message.");
+  if (!mailConfigured()) return keep("L’envoi d’e-mails n’est pas configuré sur le site (variables SMTP).");
+  const item = fd.get("kind") === "tour" ? await tourBooking(id) : await roomBooking(id).then((b) => b && roomItem(b));
+  if (!item) return keep("Réservation introuvable.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email)) return keep("Ce client n’a pas d’adresse e-mail : contactez-le par téléphone ou WhatsApp.");
+  if (!(await sendStatusMails("message", item, note))) return keep("Le serveur mail a refusé l’envoi. Réessayez dans un instant, ou contactez le client par WhatsApp.");
+  return { ok: true, at: Date.now() };
+}
+
+const deletable = { room: "bookings", tour: "tour_bookings", message: "messages" } as const;
+
+export async function deleteRequest(_: { error?: string }, fd: FormData): Promise<{ error?: string }> {
+  await requireAdmin();
+  const owner = process.env.OWNER_CODE;
+  if (!owner) return { error: "Aucun code patron n’est configuré : ajoutez la variable OWNER_CODE sur Vercel." };
+  if (owner.length < 6 || owner === process.env.ADMIN_PASSWORD) return { error: "Le code patron configuré sur Vercel doit faire au moins 6 caractères et être différent du mot de passe d’accès." };
+  if (await tooMany("owner", 5, 15 * 60_000)) return { error: "Trop d’essais. Patientez un quart d’heure." };
+  if (!checkOwnerCode(String(fd.get("code") || ""))) return { error: "Code patron incorrect." };
+  const kind = z.enum(["room", "tour", "message"]).parse(fd.get("kind"));
+  await run(`DELETE FROM ${deletable[kind]} WHERE id = ?`, [Number(fd.get("id"))]);
+  await clearHits("owner");
+  revalidatePath("/admin", "layout");
+  return {};
 }
 
 export async function setMessageStatus(fd: FormData) {

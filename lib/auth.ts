@@ -25,6 +25,12 @@ export function checkPassword(input: string) {
   return safeEqual(sign("pw:" + input), sign("pw:" + expected));
 }
 
+export function checkOwnerCode(input: string) {
+  const expected = process.env.OWNER_CODE;
+  if (!expected || expected.length < 6 || expected === process.env.ADMIN_PASSWORD) return false;
+  return safeEqual(sign("owner:" + input), sign("owner:" + expected));
+}
+
 export const refToken = (ref: string) => sign("ref:" + ref).slice(0, 24);
 export const checkRefToken = (ref: string, token: string) => safeEqual(token, refToken(ref));
 

@@ -56,6 +56,7 @@ export type Booking = {
   notes: string;
   status: Status;
   admin_note: string;
+  lang?: string;
   created_at: string;
 };
 
@@ -70,6 +71,7 @@ export type TourBooking = {
   total: number;
   pickup: string;
   language: string;
+  lang?: string;
   name: string;
   email: string;
   phone: string;

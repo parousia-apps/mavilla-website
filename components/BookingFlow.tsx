@@ -115,6 +115,9 @@ export default function BookingFlow({ checkIn, checkOut, guests, preselect, toda
               className={s.room}
               onClick={() => {
                 setRoomId(r.id);
+                const u = new URL(window.location.href);
+                u.searchParams.set("chambre", r.slug);
+                window.history.replaceState(null, "", u);
                 setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
               }}
             >
